@@ -1,0 +1,148 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Helpers partagés pour toute l'équipe (M1). Utilisez-les plutôt que de réécrire la même chose.
+ *
+ *   erreur(404, 'Offre introuvable.')        page d'erreur propre (403, 404, ...) puis exit
+ *   exigerTrouve($offre)                      404 si la ligne SQL n'existe pas
+ *   autoriser($offre['entreprise_id'] === currentProfileId('entreprises'))   403 si faux (anti-IDOR)
+ *   paginer($total, 10) + afficherPagination($p)   pagination avec ?page=N
+ *   postTexte('titre', 200), postEntier('id'), dateValide('2027-02-15'), emailValide($x)
+ *   menuPourRole($role)                       liens du menu (seules les pages existantes s'affichent)
+ */
+
+const MESSAGES_ERREUR = [
+    403 => 'Accès interdit',
+    404 => 'Page introuvable',
+    500 => 'Erreur interne',
+];
+
+/** Affiche une page d'erreur dans le gabarit du site, avec le bon code HTTP, puis stoppe. */
+function erreur(int $code, ?string $message = null): never
+{
+    http_response_code($code);
+    $titre = MESSAGES_ERREUR[$code] ?? 'Erreur';
+    $message ??= $titre . '.';
+    $pageTitle = $titre;
+    require __DIR__ . '/header.php';
+    echo '<div class="text-center py-5"><h1 class="display-5">' . (int)$code . '</h1>'
+       . '<p class="lead">' . e($message) . '</p>'
+       . '<a class="btn btn-primary" href="' . e(BASE_URL) . '/index.php">Retour à l\'accueil</a></div>';
+    require __DIR__ . '/footer.php';
+    exit;
+}
+
+/** 404 si $ligne est vide (résultat de fetch() qui n'a rien trouvé). Retourne la ligne sinon. */
+function exigerTrouve(mixed $ligne, string $message = 'Élément introuvable.'): array
+{
+    if (!is_array($ligne) || $ligne === []) {
+        erreur(404, $message);
+    }
+    return $ligne;
+}
+
+/**
+ * Contrôle de propriété : à appeler APRÈS avoir chargé la ressource par son id.
+ * Ex. autoriser($cand['etudiant_id'] === currentProfileId('etudiants'));
+ * Ne jamais faire confiance à un id reçu en GET/POST sans ce contrôle.
+ */
+function autoriser(bool $condition): void
+{
+    if (!$condition) {
+        erreur(403);
+    }
+}
+
+/** Calcule la pagination à partir de ?page=N. Retourne page, parPage, pages, offset, total. */
+function paginer(int $total, int $parPage = 10): array
+{
+    $parPage = max(1, $parPage);
+    $pages = max(1, (int)ceil($total / $parPage));
+    $page = filter_var($_GET['page'] ?? null, FILTER_VALIDATE_INT) ?: 1;
+    $page = min(max(1, $page), $pages);
+    return ['page' => $page, 'parPage' => $parPage, 'pages' => $pages, 'offset' => ($page - 1) * $parPage, 'total' => $total];
+}
+
+/**
+ * Barre de pagination Bootstrap. Conserve les autres paramètres GET (filtres, recherche).
+ * Dans la requête SQL : LIMIT :limite OFFSET :offset avec $p['parPage'] et $p['offset'] (entiers).
+ */
+function afficherPagination(array $p): void
+{
+    if ($p['pages'] <= 1) {
+        return;
+    }
+    $lien = function (int $n) {
+        $q = $_GET;
+        $q['page'] = $n;
+        return e(strtok($_SERVER['REQUEST_URI'] ?? '', '?') . '?' . http_build_query($q));
+    };
+    echo '<nav><ul class="pagination">';
+    for ($i = 1; $i <= $p['pages']; $i++) {
+        $actif = $i === $p['page'] ? ' active' : '';
+        echo '<li class="page-item' . $actif . '"><a class="page-link" href="' . $lien($i) . '">' . $i . '</a></li>';
+    }
+    echo '</ul></nav>';
+}
+
+/** Texte POST nettoyé (trim, longueur max). Retourne '' si absent. L'échappement se fait à l'AFFICHAGE avec e(). */
+function postTexte(string $cle, int $max = 255): string
+{
+    $v = $_POST[$cle] ?? '';
+    return is_string($v) ? mb_substr(trim($v), 0, $max) : '';
+}
+
+/** Entier POST ou null s'il est absent / invalide. */
+function postEntier(string $cle): ?int
+{
+    $v = filter_var($_POST[$cle] ?? null, FILTER_VALIDATE_INT);
+    return $v === false ? null : $v;
+}
+
+function emailValide(string $email): bool
+{
+    return mb_strlen($email) <= 150 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+}
+
+/** Date au format AAAA-MM-JJ réellement existante (refuse 2027-02-30). */
+function dateValide(string $date): bool
+{
+    $d = DateTime::createFromFormat('Y-m-d', $date);
+    return $d !== false && $d->format('Y-m-d') === $date;
+}
+
+/** Numéro marocain simple : 0612345678, +212612345678, espaces/points tolérés. */
+function telephoneValide(string $tel): bool
+{
+    return preg_match('/^(?:\+212|0)[5-7]\d{8}$/', preg_replace('/[\s.\-]/', '', $tel)) === 1;
+}
+
+/** Liens du menu selon le rôle. Une entrée n'apparaît que si sa page existe (les modules s'ajoutent seuls). */
+function menuPourRole(string $role): array
+{
+    $tous = [
+        'etudiant' => [
+            ['Tableau de bord', '/etudiant/index.php'],
+            ['Offres', '/offres.php'],
+            ['Mes candidatures', '/etudiant/candidatures.php'],
+            ['Mon CV', '/etudiant/cv.php'],
+        ],
+        'entreprise' => [
+            ['Tableau de bord', '/entreprise/index.php'],
+            ['Mes offres', '/entreprise/offres.php'],
+            ['Candidatures reçues', '/entreprise/candidatures.php'],
+        ],
+        'pedago' => [
+            ['Tableau de bord', '/pedago/index.php'],
+            ['Suivi des stages', '/pedago/stages.php'],
+        ],
+        'admin' => [
+            ['Tableau de bord', '/admin/index.php'],
+            ['Utilisateurs', '/admin/utilisateurs.php'],
+            ['Entreprises', '/admin/entreprises.php'],
+        ],
+    ];
+    $base = dirname(__DIR__) . '/public';
+    return array_values(array_filter($tous[$role] ?? [], fn($m) => is_file($base . $m[1])));
+}

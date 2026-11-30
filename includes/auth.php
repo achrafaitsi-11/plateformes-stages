@@ -15,8 +15,7 @@ function requireRole(string|array $roles): array
         redirect('/login.php');
     }
     if (!in_array($user['role'], $roles, true) || $user['statut'] === 'suspendu') {
-        http_response_code(403);
-        exit('Accès interdit.');
+        erreur(403);
     }
     return $user;
 }
