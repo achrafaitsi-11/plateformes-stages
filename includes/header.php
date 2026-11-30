@@ -24,6 +24,11 @@ $user = currentUser();
             &#128276;<?php if ($nbNotifs > 0): ?> <span class="badge bg-danger"><?= $nbNotifs > 99 ? '99+' : (int)$nbNotifs ?></span><?php endif; ?>
           </a>
         </li>
+        <?php if (in_array($user['role'], ['etudiant', 'entreprise'], true)): $nbMsgs = nombreMessagesNonLus((int)$user['id']); ?>
+        <li class="nav-item">
+          <a class="nav-link" href="<?= e(BASE_URL) ?>/messages.php">Messages<?php if ($nbMsgs > 0): ?> <span class="badge bg-danger"><?= $nbMsgs > 99 ? '99+' : (int)$nbMsgs ?></span><?php endif; ?></a>
+        </li>
+        <?php endif; ?>
         <li class="nav-item"><span class="nav-link"><?= e($user['email']) ?> (<?= e($user['role']) ?>)</span></li>
         <li class="nav-item">
           <form method="post" action="<?= e(BASE_URL) ?>/logout.php" class="d-inline">
