@@ -16,6 +16,11 @@ $user = currentUser();
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
     <a class="navbar-brand" href="<?= e(BASE_URL) ?>/index.php">Plateforme de stages</a>
+    <ul class="navbar-nav me-auto">
+      <?php if ($user): foreach (menuPourRole($user['role']) as [$libelle, $chemin]): ?>
+        <li class="nav-item"><a class="nav-link" href="<?= e(BASE_URL . $chemin) ?>"><?= e($libelle) ?></a></li>
+      <?php endforeach; endif; ?>
+    </ul>
     <ul class="navbar-nav ms-auto">
       <?php if ($user): ?>
         <?php $nbNotifs = nombreNotificationsNonLues((int)$user['id']); ?>

@@ -43,3 +43,19 @@ Importer `sql/seed.sql` après `schema.sql`. Mot de passe de tous les comptes : 
 | Pédagogie | pedago@stages.test |
 
 `seed.sql` crée aussi 5 offres (3 publiées, 1 brouillon, 1 clôturée de TechAtlas et SecuMaroc), 2 CV et 5 candidatures à des statuts variés (présélectionnée, refusée, entretien planifié, acceptée, retirée).
+
+## Helpers partagés (`includes/helpers.php`)
+
+À utiliser par tous les modules, au lieu de réécrire la même chose :
+
+| Besoin | Fonction |
+|---|---|
+| Page d'erreur propre | `erreur(404, 'Offre introuvable.')` |
+| 404 si la ligne n'existe pas | `$offre = exigerTrouve($stmt->fetch());` |
+| Contrôle de propriété (anti-IDOR) | `autoriser($offre['entreprise_id'] === currentProfileId('entreprises'));` |
+| Pagination | `$p = paginer($total, 10);` puis `LIMIT $p['parPage'] OFFSET $p['offset']` et `afficherPagination($p);` |
+| Lire un formulaire | `postTexte('titre', 200)`, `postEntier('id')` |
+| Valider | `emailValide()`, `dateValide()`, `telephoneValide()` |
+
+Le menu du haut s'adapte au rôle (`menuPourRole()`) : un lien apparaît tout seul quand sa page existe
+(ex. `public/entreprise/offres.php`). Gardez ces noms de fichiers ou ajoutez-les dans `menuPourRole()`.

@@ -5,14 +5,8 @@ $uid = (int)$user['id'];
 
 $id = filter_input(INPUT_GET, 'c', FILTER_VALIDATE_INT);
 $conv = $id ? candidatureConversation($id) : null;
-if (!$conv) {
-    http_response_code(404);
-    exit('Conversation introuvable.');
-}
-if (interlocuteur($conv, $uid) === null) {
-    http_response_code(403);
-    exit('Accès interdit.');
-}
+$conv = exigerTrouve($conv, 'Conversation introuvable.');
+autoriser(interlocuteur($conv, $uid) !== null);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
