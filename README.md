@@ -41,3 +41,5 @@ Importer `sql/seed.sql` après `schema.sql`. Mot de passe de tous les comptes : 
 | Étudiants | etudiant1@stages.test, etudiant2@stages.test |
 | Entreprises (validées) | entreprise1@stages.test, entreprise2@stages.test |
 | Pédagogie | pedago@stages.test |
+
+`seed.sql` crée aussi 5 offres (3 publiées, 1 brouillon, 1 clôturée de TechAtlas et SecuMaroc), 2 CV et 5 candidatures à des statuts variés (présélectionnée, refusée, entretien planifié, acceptée, retirée).
