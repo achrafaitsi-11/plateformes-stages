@@ -35,8 +35,8 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
   <?php foreach ($messages as $m): $moi = (int)$m['expediteur_id'] === $uid; ?>
     <div class="d-flex <?= $moi ? 'justify-content-end' : 'justify-content-start' ?> mb-2">
-      <div class="p-2 rounded <?= $moi ? 'bg-primary text-white' : 'bg-white border' ?>" style="max-width:75%">
-        <div style="white-space:pre-wrap"><?= e($m['contenu']) ?></div>
+      <div class="p-2 rounded bulle-message <?= $moi ? 'bg-primary text-white' : 'bg-white border' ?>">
+        <div class="texte-prewrap"><?= e($m['contenu']) ?></div>
         <small class="<?= $moi ? 'text-white-50' : 'text-muted' ?>"><?= e((new DateTime($m['created_at']))->format('d/m/Y H:i')) ?></small>
       </div>
     </div>

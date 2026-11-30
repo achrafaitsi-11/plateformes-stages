@@ -59,3 +59,12 @@ Importer `sql/seed.sql` après `schema.sql`. Mot de passe de tous les comptes : 
 
 Le menu du haut s'adapte au rôle (`menuPourRole()`) : un lien apparaît tout seul quand sa page existe
 (ex. `public/entreprise/offres.php`). Gardez ces noms de fichiers ou ajoutez-les dans `menuPourRole()`.
+
+## Sécurité automatique (`includes/securite.php`)
+
+Chargé par `bootstrap.php` : en-têtes CSP / X-Frame-Options / nosniff / Referrer-Policy, cookies de session stricts
+et déconnexion après 30 min d'inactivité (`SESSION_INACTIVITE_MINUTES` dans `config.php`). Conséquences pour vos pages :
+
+- **pas de `<script>` inline ni de `onclick="..."`** : mettez le JavaScript dans `public/assets/js/*.js` (sinon bloqué par la CSP) ;
+- images : seulement celles du site (ou `data:`) ; scripts/styles externes : seulement `cdn.jsdelivr.net` ;
+- si quelque chose « ne marche plus » côté JS ou image, ouvrez la console du navigateur (F12) : la CSP y indique ce qu'elle a bloqué.
