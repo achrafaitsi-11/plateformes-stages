@@ -40,3 +40,6 @@ const MAIL_FROM = 'no-reply@plateforme-stages.local';
 const MAX_CV_BYTES = 2 * 1024 * 1024;
 const MAX_JUSTIFICATIF_BYTES = 3 * 1024 * 1024;
 const MAX_LOGO_BYTES = 1 * 1024 * 1024;
+
+// Déconnexion automatique après N minutes sans activité (30 par défaut).
+// define('SESSION_INACTIVITE_MINUTES', 30);

@@ -22,6 +22,8 @@ if (APP_ENV === 'dev') {
 }
 
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');   // refuse un identifiant de session fourni par le client
+    ini_set('session.use_only_cookies', '1');  // jamais d'identifiant de session dans l'URL
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
@@ -30,6 +32,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-foreach (['functions', 'helpers', 'csrf', 'mail', 'auth', 'upload', 'notifications', 'messages', 'candidatures', 'stages', 'matching'] as $inc) {
+foreach (['functions', 'helpers', 'securite', 'csrf', 'mail', 'auth', 'upload', 'notifications', 'messages', 'candidatures', 'stages', 'matching'] as $inc) {
     require __DIR__ . "/$inc.php";
 }
+
+envoyerEntetesSecurite();
+verifierInactiviteSession();

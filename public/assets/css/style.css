@@ -1,2 +1,5 @@
 /* Styles communs. Garder les styles par rôle dans des classes préfixées (.etu-, .ent-, .ped-, .adm-). */
 body { background: #f8f9fa; }
+
+.bulle-message { max-width: 75%; }
+.texte-prewrap { white-space: pre-wrap; }
