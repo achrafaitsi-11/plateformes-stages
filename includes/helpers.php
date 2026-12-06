@@ -132,6 +132,9 @@ function menuPourRole(string $role): array
             ['Tableau de bord', '/entreprise/index.php'],
             ['Mes offres', '/entreprise/offres.php'],
             ['Candidatures reçues', '/entreprise/candidatures.php'],
+            ['Entretiens', '/entreprise/entretiens.php'],
+            ['Stagiaires', '/entreprise/stagiaires.php'],
+            ['Mon profil', '/entreprise/profil.php'],
         ],
         'pedago' => [
             ['Tableau de bord', '/pedago/index.php'],

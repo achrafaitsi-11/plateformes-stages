@@ -3,3 +3,12 @@ body { background: #f8f9fa; }
 
 .bulle-message { max-width: 75%; }
 .texte-prewrap { white-space: pre-wrap; }
+
+/* Espace Entreprise (M3) */
+.ent-logo-sm { width: 48px; height: 48px; object-fit: contain; padding: 3px; }
+.ent-logo-md { max-width: 140px; max-height: 90px; object-fit: contain; padding: 4px; }
+.ent-kpi-card { transition: transform 0.15s ease; }
+.ent-kpi-card:hover { transform: translateY(-2px); }
+.ent-progress { height: 8px; }
+.ent-col-titre { max-width: 240px; }
+.ent-cv-frame { width: 100%; height: 600px; border: 1px solid #dee2e6; border-radius: 0.375rem; }
