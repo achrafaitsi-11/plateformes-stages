@@ -19,14 +19,19 @@ $etu = exigerTrouve($stmt->fetch(), 'Profil étudiant introuvable.');
 $etablissements = $pdo->query('SELECT id, nom FROM etablissements ORDER BY nom')->fetchAll();
 $filieres = $pdo->query('SELECT id, etablissement_id, code, nom FROM filieres ORDER BY nom')->fetchAll();
 
-/** URL http(s) valide ou '' ; retourne null si invalide. */
+/**
+ * Valide un lien saisi (GitHub, LinkedIn, portfolio).
+ * Règle : https obligatoire (http refusé) et un nom de domaine avec un point (ex. github.com).
+ * Retourne '' si le champ est vide, le lien si valide, null si invalide.
+ */
 function urlOuVide(string $v): ?string
 {
     if ($v === '') {
         return '';
     }
     $scheme = strtolower((string)parse_url($v, PHP_URL_SCHEME));
-    if (!in_array($scheme, ['http', 'https'], true) || filter_var($v, FILTER_VALIDATE_URL) === false) {
+    $hote   = (string)parse_url($v, PHP_URL_HOST);
+    if ($scheme !== 'https' || !str_contains($hote, '.') || filter_var($v, FILTER_VALIDATE_URL) === false) {
         return null;
     }
     return $v;
