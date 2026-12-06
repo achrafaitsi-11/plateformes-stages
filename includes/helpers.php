@@ -126,6 +126,7 @@ function menuPourRole(string $role): array
             ['Tableau de bord', '/etudiant/index.php'],
             ['Offres', '/offres.php'],
             ['Mes candidatures', '/etudiant/candidatures.php'],
+            ['Mon profil', '/etudiant/profil.php'],
             ['Mon CV', '/etudiant/cv.php'],
         ],
         'entreprise' => [
