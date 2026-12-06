@@ -70,6 +70,28 @@ if ($type === 'cv') {
     envoyerFichier('cv', $cv['fichier'], 'cv-' . $id . '.pdf');
 }
 
+if ($type === 'rapport') {
+    // Rapport de stage : l'étudiant du stage, l'entreprise du stage, le pédagogique et l'admin.
+    $s = $pdo->prepare(
+        'SELECT r.fichier, r.version, st.etudiant_id, st.entreprise_id
+         FROM rapports_stage r JOIN stages st ON st.id = r.stage_id WHERE r.id = ?'
+    );
+    $s->execute([$id]);
+    $rap = $s->fetch();
+    if (!$rap) {
+        http_response_code(404);
+        exit('Fichier introuvable.');
+    }
+    $ok = in_array($user['role'], ['admin', 'pedago'], true);
+    if ($user['role'] === 'etudiant') {
+        $ok = currentProfileId('etudiants') === (int)$rap['etudiant_id'];
+    } elseif ($user['role'] === 'entreprise') {
+        $ok = currentProfileId('entreprises') === (int)$rap['entreprise_id'];
+    }
+    $ok || refuser();
+    envoyerFichier('rapports', $rap['fichier'], 'rapport-v' . (int)$rap['version'] . '.pdf');
+}
+
 if ($type === 'justificatif') {
     $s = $pdo->prepare('SELECT justificatif, user_id FROM entreprises WHERE id = ?');
     $s->execute([$id]);

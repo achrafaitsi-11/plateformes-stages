@@ -3,3 +3,10 @@ body { background: #f8f9fa; }
 
 .bulle-message { max-width: 75%; }
 .texte-prewrap { white-space: pre-wrap; }
+
+/* ---- Espace étudiant (M4) : classes préfixées .etu- ---- */
+.etu-offre { transition: box-shadow .15s ease, transform .15s ease; }
+.etu-offre:hover { box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .1); transform: translateY(-1px); }
+.etu-carte { transition: box-shadow .15s ease; }
+.etu-carte:hover { box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .08); }
+.etu-logo { max-height: 64px; max-width: 160px; }

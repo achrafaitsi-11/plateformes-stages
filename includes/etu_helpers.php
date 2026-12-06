@@ -244,3 +244,51 @@ function etuBarreProgression(int $pourcent): string
     return '<div class="progress" role="progressbar" aria-valuenow="' . $pourcent . '" aria-valuemin="0" aria-valuemax="100">'
          . '<div class="progress-bar bg-' . $couleur . '" style="width: ' . $pourcent . '%">' . $pourcent . ' %</div></div>';
 }
+
+// ============================================================================
+// Favoris (T66) et suivi de stage (T64)
+// ============================================================================
+
+/**
+ * Petit formulaire « cœur » pour ajouter ou retirer une offre des favoris.
+ * Il envoie un POST vers favoris.php, qui nous ramène ensuite sur la page d'où l'on vient (champ « retour »).
+ * Pas de JavaScript : c'est un vrai formulaire (la CSP interdit le JS dans les pages).
+ */
+function etuBoutonFavori(int $offreId, bool $estFavori): string
+{
+    return '<form method="post" class="d-inline" action="' . e(BASE_URL) . '/etudiant/favoris.php">'
+         . csrf_field()
+         . '<input type="hidden" name="action" value="' . ($estFavori ? 'retirer' : 'ajouter') . '">'
+         . '<input type="hidden" name="offre_id" value="' . $offreId . '">'
+         . '<input type="hidden" name="retour" value="' . e(etuRetourCourant()) . '">'
+         . '<button class="btn btn-sm ' . ($estFavori ? 'btn-warning' : 'btn-outline-warning') . '" type="submit" '
+         . 'title="' . ($estFavori ? 'Retirer des favoris' : 'Ajouter aux favoris') . '">'
+         . ($estFavori ? '&#9733; Favori' : '&#9734; Favori') . '</button></form>';
+}
+
+/** statut du stage => [libellé, couleur Bootstrap] */
+const ETU_STATUTS_STAGE = [
+    'a_valider'           => ['En attente de validation pédagogique', 'secondary'],
+    'valide'              => ['Validé', 'info'],
+    'en_cours'            => ['En cours', 'primary'],
+    'rapport_depose'      => ['Rapport déposé', 'warning'],
+    'rapport_en_revision' => ['Rapport en révision', 'warning'],
+    'rapport_valide'      => ['Rapport validé', 'success'],
+    'termine'             => ['Terminé', 'success'],
+    'refuse'              => ['Refusé', 'danger'],
+    'annule'              => ['Annulé', 'dark'],
+];
+
+function etuStageBadge(string $statut): string
+{
+    [$libelle, $couleur] = ETU_STATUTS_STAGE[$statut] ?? [$statut, 'secondary'];
+    return '<span class="badge bg-' . e($couleur) . '">' . e($libelle) . '</span>';
+}
+
+/** Statuts de rapport (table rapports_stage) => [libellé, couleur]. */
+const ETU_STATUTS_RAPPORT = [
+    'depose'      => ['Déposé', 'secondary'],
+    'en_revision' => ['En révision', 'warning'],
+    'a_corriger'  => ['À corriger', 'danger'],
+    'valide'      => ['Validé', 'success'],
+];

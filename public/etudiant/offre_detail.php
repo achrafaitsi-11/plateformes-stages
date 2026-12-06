@@ -44,6 +44,11 @@ $cs = $pdo->prepare(
 $cs->execute([$etudiantId, $offre['id']]);
 $competences = $cs->fetchAll();
 
+// Cette offre est-elle dans mes favoris ?
+$fv = $pdo->prepare('SELECT 1 FROM favoris WHERE etudiant_id = ? AND offre_id = ?');
+$fv->execute([$etudiantId, $offre['id']]);
+$estFavori = (bool)$fv->fetchColumn();
+
 // Offres similaires (même domaine)
 $similaires = [];
 if ($offre['categorie_id'] !== null) {
@@ -133,6 +138,9 @@ require __DIR__ . '/../../includes/header.php';
         <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/etudiant/postuler.php?offre=<?= (int)$offre['id'] ?>">Postuler</a>
       <?php else: ?>
         <button class="btn btn-secondary" type="button" disabled>Candidatures fermées</button>
+      <?php endif; ?>
+      <?php if ($offre['statut'] === 'publiee' || $estFavori): ?>
+        <span class="ms-2"><?= etuBoutonFavori((int)$offre['id'], $estFavori) ?></span>
       <?php endif; ?>
     </div>
 

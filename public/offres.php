@@ -90,16 +90,18 @@ $p = paginer((int)$cnt->fetchColumn(), 8);
 
 $sql = "SELECT o.id, o.titre, o.type_stage, o.mode, o.ville, o.duree_semaines, o.date_debut, o.date_limite,
                o.remunere, o.montant, en.id AS entreprise_id, en.raison_sociale, c.nom AS categorie,
-               ca.id AS candidature_id, ca.statut AS candidature_statut
+               ca.id AS candidature_id, ca.statut AS candidature_statut,
+               (fa.offre_id IS NOT NULL) AS est_favori
         FROM offres o
         JOIN entreprises en ON en.id = o.entreprise_id
         LEFT JOIN categories c ON c.id = o.categorie_id
         LEFT JOIN candidatures ca ON ca.offre_id = o.id AND ca.etudiant_id = ?
+        LEFT JOIN favoris fa ON fa.offre_id = o.id AND fa.etudiant_id = ?
         WHERE $whereSql
         ORDER BY {$tris[$tri][1]}
         LIMIT " . (int)$p['parPage'] . ' OFFSET ' . (int)$p['offset'];
 $st = $pdo->prepare($sql);
-$st->execute(array_merge([$etudiantId], $params));
+$st->execute(array_merge([$etudiantId, $etudiantId], $params));
 $offres = $st->fetchAll();
 
 // Compétences requises des offres affichées (une seule requête pour toute la page)
@@ -249,9 +251,12 @@ require __DIR__ . '/../includes/header.php';
             <h2 class="h5 mb-1">
               <a class="text-decoration-none" href="<?= e(BASE_URL) ?>/etudiant/offre_detail.php?id=<?= (int)$o['id'] ?>"><?= e($o['titre']) ?></a>
             </h2>
-            <?php if ($o['candidature_id']): ?>
-              <span>Déjà postulé : <?= etuStatutBadge((string)$o['candidature_statut']) ?></span>
-            <?php endif; ?>
+            <div class="d-flex gap-2 align-items-center">
+              <?php if ($o['candidature_id']): ?>
+                <span>Déjà postulé : <?= etuStatutBadge((string)$o['candidature_statut']) ?></span>
+              <?php endif; ?>
+              <?= etuBoutonFavori((int)$o['id'], (bool)$o['est_favori']) ?>
+            </div>
           </div>
           <div class="text-muted mb-2"><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?></div>
           <div class="mb-2">
