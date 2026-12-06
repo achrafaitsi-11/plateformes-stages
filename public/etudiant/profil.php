@@ -4,6 +4,7 @@
  * Le CNE n'est pas modifiable ici (il identifie l'étudiant). Le CV est géré dans cv.php.
  */
 require __DIR__ . '/../../includes/bootstrap.php';
+require_once __DIR__ . '/../../includes/etu_helpers.php';
 $user = requireRole('etudiant');
 $pdo = getPdo();
 $etudiantId = currentProfileId('etudiants');
@@ -122,9 +123,19 @@ $pageTitle = 'Mon profil';
 require __DIR__ . '/../../includes/header.php';
 $val = fn(string $cle) => e((string)($form[$cle] ?? ''));
 ?>
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Mon profil</h1>
-  <a class="btn btn-outline-primary" href="<?= e(BASE_URL) ?>/etudiant/cv.php">Gérer mes CV</a>
+<h1 class="h3 mb-3">Mon profil</h1>
+<?php etuNavProfil('profil'); ?>
+<?php $completude = etuCompletude($pdo, (int)$etudiantId); ?>
+<div class="card card-body mb-4">
+  <div class="fw-semibold mb-2">Profil complété à <?= (int)$completude['pourcent'] ?> %</div>
+  <?= etuBarreProgression((int)$completude['pourcent']) ?>
+  <?php if ($completude['manquants']): ?>
+    <div class="small mt-2 text-muted">À compléter :
+      <?php foreach ($completude['manquants'] as $i => [$lib, $lien]): ?>
+        <?= $i > 0 ? ' · ' : '' ?><a href="<?= e(BASE_URL . $lien) ?>"><?= e($lib) ?></a>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
 </div>
 
 <?php if ($erreurs): ?>

@@ -5,6 +5,7 @@
  * Les fichiers sont stockés hors de la racine web (uploadFichier) et servis par download.php?t=cv.
  */
 require __DIR__ . '/../../includes/bootstrap.php';
+require_once __DIR__ . '/../../includes/etu_helpers.php';
 $user = requireRole('etudiant');
 $pdo = getPdo();
 $etudiantId = currentProfileId('etudiants');
@@ -113,10 +114,8 @@ $pageTitle = 'Mon CV';
 require __DIR__ . '/../../includes/header.php';
 $maxMo = rtrim(rtrim(number_format(MAX_CV_BYTES / 1048576, 1, '.', ''), '0'), '.');
 ?>
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Mes CV</h1>
-  <a class="btn btn-outline-primary" href="<?= e(BASE_URL) ?>/etudiant/profil.php">Mon profil</a>
-</div>
+<h1 class="h3 mb-3">Mon profil</h1>
+<?php etuNavProfil('cv'); ?>
 
 <div class="card mb-4">
   <div class="card-header">Mes CV (<?= count($cvs) ?>/<?= MAX_CV_PAR_ETUDIANT ?>)</div>

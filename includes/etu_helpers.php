@@ -166,3 +166,81 @@ function etuUrlSure(?string $url): ?string
     $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
     return in_array($scheme, ['http', 'https'], true) && filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
 }
+
+// ============================================================================
+// Profil étudiant : onglets de navigation et calcul du % de complétude (T35, T65)
+// ============================================================================
+
+/** Onglets communs aux pages « profil » : identité, CV, compétences, parcours, préférences. */
+function etuNavProfil(string $actif): void
+{
+    $onglets = [
+        'profil'      => ['Identité et formation', '/etudiant/profil.php'],
+        'cv'          => ['Mes CV', '/etudiant/cv.php'],
+        'competences' => ['Compétences', '/etudiant/competences.php'],
+        'parcours'    => ['Parcours', '/etudiant/parcours.php'],
+        'preferences' => ['Préférences de stage', '/etudiant/preferences.php'],
+    ];
+    echo '<ul class="nav nav-tabs mb-4">';
+    foreach ($onglets as $cle => [$libelle, $chemin]) {
+        $classe = $cle === $actif ? ' active' : '';
+        echo '<li class="nav-item"><a class="nav-link' . $classe . '" href="' . e(BASE_URL . $chemin) . '">' . e($libelle) . '</a></li>';
+    }
+    echo '</ul>';
+}
+
+/**
+ * Pourcentage de complétude du profil (0 à 100) et liste de ce qui manque.
+ * Chaque critère pèse un certain nombre de points (total = 100). Plus le profil est complet,
+ * plus le futur score de matching (M5) sera pertinent.
+ * Retourne ['pourcent' => int, 'manquants' => [[libellé, lien], ...]].
+ */
+function etuCompletude(PDO $pdo, int $etudiantId): array
+{
+    $s = $pdo->prepare('SELECT * FROM etudiants WHERE id = ?');
+    $s->execute([$etudiantId]);
+    $e = $s->fetch() ?: [];
+
+    // Petit utilitaire : combien de lignes l'étudiant possède dans une table liée (noms de tables en liste fermée).
+    $compter = function (string $table) use ($pdo, $etudiantId): int {
+        if (!in_array($table, ['cv', 'competences_etudiant', 'experiences', 'projets', 'langues_etudiant'], true)) {
+            return 0;
+        }
+        $q = $pdo->prepare("SELECT COUNT(*) FROM $table WHERE etudiant_id = ?");
+        $q->execute([$etudiantId]);
+        return (int)$q->fetchColumn();
+    };
+    $rempli = fn(string $cle) => isset($e[$cle]) && trim((string)$e[$cle]) !== '';
+
+    // [libellé, points, critère atteint ?, lien pour compléter]
+    $criteres = [
+        ['Coordonnées (téléphone, ville)',         15, $rempli('telephone') && $rempli('ville'),                              '/etudiant/profil.php'],
+        ['Formation (établissement, filière, niveau)', 15, $rempli('etablissement_id') && $rempli('filiere_id') && $rempli('niveau'), '/etudiant/profil.php'],
+        ['Présentation (« À propos de moi »)',     10, $rempli('bio'),                                                        '/etudiant/profil.php'],
+        ['Au moins un lien (GitHub, LinkedIn…)',    5, $rempli('github') || $rempli('linkedin') || $rempli('portfolio'),      '/etudiant/profil.php'],
+        ['Un CV déposé',                           20, $compter('cv') > 0,                                                    '/etudiant/cv.php'],
+        ['Au moins 3 compétences',                 15, $compter('competences_etudiant') >= 3,                                 '/etudiant/competences.php'],
+        ['Une expérience ou un projet',            10, $compter('experiences') + $compter('projets') > 0,                     '/etudiant/parcours.php'],
+        ['Une langue',                              5, $compter('langues_etudiant') > 0,                                      '/etudiant/parcours.php'],
+        ['Préférences de stage (domaine, type, mode)', 5, $rempli('pref_domaine_id') && $rempli('pref_type') && $rempli('pref_mode'), '/etudiant/preferences.php'],
+    ];
+
+    $points = 0;
+    $manquants = [];
+    foreach ($criteres as [$libelle, $poids, $atteint, $lien]) {
+        if ($atteint) {
+            $points += $poids;
+        } else {
+            $manquants[] = [$libelle, $lien];
+        }
+    }
+    return ['pourcent' => $points, 'manquants' => $manquants];
+}
+
+/** Barre de progression Bootstrap pour un pourcentage. */
+function etuBarreProgression(int $pourcent): string
+{
+    $couleur = $pourcent >= 80 ? 'success' : ($pourcent >= 50 ? 'warning' : 'danger');
+    return '<div class="progress" role="progressbar" aria-valuenow="' . $pourcent . '" aria-valuemin="0" aria-valuemax="100">'
+         . '<div class="progress-bar bg-' . $couleur . '" style="width: ' . $pourcent . '%">' . $pourcent . ' %</div></div>';
+}
