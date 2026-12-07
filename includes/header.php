@@ -21,7 +21,12 @@ $themeEtudiant = $user && $user['role'] === 'etudiant';
 </head>
 <body<?= $themeEtudiant ? ' class="theme-etu"' : '' ?>>
 <?php if ($themeEtudiant): ?>
-  <?php require __DIR__ . '/etu_layout.php'; // barre latérale + barre du haut de l'espace étudiant (M4) ?>
+  <?php
+  // Barre latérale + barre du haut de l'espace étudiant (M4).
+  // Exécutée dans une fonction : ses variables restent locales et ne peuvent plus écraser celles de la page
+  // (bug corrigé : $q, le mot-clé de offres.php, était remplacé par une requête SQL).
+  (function ($user, $pageTitle) { require __DIR__ . '/etu_layout.php'; })($user, $pageTitle ?? '');
+?>
 <?php else: ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
