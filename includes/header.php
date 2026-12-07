@@ -2,6 +2,9 @@
 /** Variables attendues avant l'include : $pageTitle (string). */
 $pageTitle = $pageTitle ?? 'Plateforme de stages';
 $user = currentUser();
+// Thème « glace » de l'espace étudiant (M4) : chargé seulement pour le rôle étudiant,
+// les autres rôles gardent l'apparence commune.
+$themeEtudiant = $user && $user['role'] === 'etudiant';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -11,8 +14,12 @@ $user = currentUser();
   <title><?= e($pageTitle) ?> · Plateforme de stages</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= e(BASE_URL) ?>/assets/css/style.css" rel="stylesheet">
+  <?php if ($themeEtudiant): ?>
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5/index.css" rel="stylesheet">
+  <link href="<?= e(BASE_URL) ?>/assets/css/etudiant.css" rel="stylesheet">
+  <?php endif; ?>
 </head>
-<body>
+<body<?= $themeEtudiant ? ' class="theme-etu"' : '' ?>>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
     <a class="navbar-brand" href="<?= e(BASE_URL) ?>/index.php">Plateforme de stages</a>

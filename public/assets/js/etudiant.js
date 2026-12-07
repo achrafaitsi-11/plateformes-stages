@@ -1,0 +1,252 @@
+/**
+ * Animations de l'espace étudiant (thème « Glace », M4).
+ * ---------------------------------------------------------------------------
+ * Chargé uniquement pour le rôle étudiant (includes/footer.php).
+ * Fichier externe : la CSP du site interdit le JavaScript écrit dans les pages.
+ * Ce script n'ajoute que des effets visuels : si on le désactive, le site
+ * fonctionne exactement pareil.
+ *
+ * Effets :
+ *  1. Lien actif du menu en rouge
+ *  2. Apparition progressive des blocs au défilement
+ *  3. Halo qui suit le curseur à l'intérieur des cartes
+ *  4. Boutons « aimantés » et onde au clic
+ *  5. Barres de progression qui se remplissent
+ *  6. Chiffres qui défilent jusqu'à leur valeur (data-count)
+ *  7. Cercle qui suit le curseur
+ *  8. Fondu de sortie entre les pages (si le navigateur n'a pas View Transitions)
+ */
+(function () {
+  'use strict';
+
+  var corps = document.body;
+  if (!corps || !corps.classList.contains('theme-etu')) {
+    return;
+  }
+
+  // L'utilisateur a demandé moins d'animations dans son système : on n'anime rien.
+  var reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Souris (et non écran tactile) : nécessaire pour les effets qui suivent le curseur.
+  var souris = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // ---------------------------------------------------------------------------
+  // 1. Lien actif du menu : on compare le chemin de chaque lien à la page ouverte.
+  //    Les sous-pages sont rattachées à leur entrée de menu.
+  // ---------------------------------------------------------------------------
+  var rattachements = {
+    'competences.php': 'profil.php',
+    'parcours.php': 'profil.php',
+    'preferences.php': 'profil.php',
+    'offre_detail.php': 'offres.php',
+    'postuler.php': 'offres.php',
+    'mes_candidatures.php': 'candidatures.php'
+  };
+  var pageCourante = location.pathname.split('/').pop() || 'index.php';
+  var pageMenu = rattachements[pageCourante] || pageCourante;
+  var dossierCourant = location.pathname.indexOf('/etudiant/') !== -1 ? 'etudiant' : '';
+
+  document.querySelectorAll('.navbar .navbar-nav.me-auto a.nav-link').forEach(function (lien) {
+    var chemin = new URL(lien.href, location.href).pathname;
+    var fichier = chemin.split('/').pop();
+    var memeDossier = (chemin.indexOf('/etudiant/') !== -1 ? 'etudiant' : '') === dossierCourant
+      || pageMenu === 'offres.php';
+    if (fichier === pageMenu && memeDossier) {
+      lien.classList.add('active');
+      lien.setAttribute('aria-current', 'page');
+      // Si le menu défile (petit écran), on amène le lien actif dans la zone visible.
+      lien.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+  });
+
+  if (reduit) {
+    return; // tout ce qui suit est de l'animation
+  }
+
+  // On signale au CSS que le JavaScript tourne (sinon les blocs restent visibles sans fondu).
+  document.documentElement.classList.add('etu-js');
+
+  // ---------------------------------------------------------------------------
+  // 2. Apparition progressive : chaque bloc du contenu glisse et se dévoile
+  //    quand il entre à l'écran, avec un petit décalage entre voisins (--i).
+  // ---------------------------------------------------------------------------
+  var blocs = document.querySelectorAll(
+    'main > h1, main > .etu-hero, main > .nav-tabs, main .card, main > form, main > .row > [class*="col"] > :not(.card), main .list-group'
+  );
+  var observateur = new IntersectionObserver(function (entrees) {
+    entrees.forEach(function (entree) {
+      if (!entree.isIntersecting) {
+        return;
+      }
+      var el = entree.target;
+      el.classList.add('etu-visible');
+      observateur.unobserve(el);
+      // Une fois apparu, on enlève les classes : les transitions de survol normales reprennent.
+      el.addEventListener('transitionend', function fin(ev) {
+        if (ev.propertyName === 'transform') {
+          el.classList.remove('etu-revele', 'etu-visible');
+          el.style.removeProperty('--i');
+          el.removeEventListener('transitionend', fin);
+        }
+      });
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  blocs.forEach(function (el, index) {
+    // Un bloc déjà dans un bloc animé n'a pas besoin de sa propre animation.
+    if (el.parentElement && el.parentElement.closest('.etu-revele')) {
+      return;
+    }
+    el.classList.add('etu-revele');
+    el.style.setProperty('--i', String(Math.min(index, 8)));
+    observateur.observe(el);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 3. Halo dans les cartes : on transmet la position de la souris au CSS
+  //    (variables --mx et --my utilisées par le dégradé de .card).
+  // ---------------------------------------------------------------------------
+  if (souris) {
+    document.addEventListener('pointermove', function (ev) {
+      var carte = ev.target.closest && ev.target.closest('.card');
+      if (!carte) {
+        return;
+      }
+      var r = carte.getBoundingClientRect();
+      carte.style.setProperty('--mx', (ev.clientX - r.left) + 'px');
+      carte.style.setProperty('--my', (ev.clientY - r.top) + 'px');
+    }, { passive: true });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4a. Boutons aimantés : le bouton principal se décale légèrement vers le curseur.
+  // ---------------------------------------------------------------------------
+  if (souris) {
+    document.querySelectorAll('main .btn-primary, main .btn-success').forEach(function (btn) {
+      btn.addEventListener('pointermove', function (ev) {
+        var r = btn.getBoundingClientRect();
+        var dx = (ev.clientX - (r.left + r.width / 2)) / r.width;
+        var dy = (ev.clientY - (r.top + r.height / 2)) / r.height;
+        btn.style.setProperty('--tx', (dx * 8).toFixed(1) + 'px');
+        btn.style.setProperty('--ty', (dy * 6).toFixed(1) + 'px');
+      });
+      btn.addEventListener('pointerleave', function () {
+        btn.style.removeProperty('--tx');
+        btn.style.removeProperty('--ty');
+      });
+    });
+  }
+
+  // 4b. Onde au clic : un cercle part du point cliqué et s'efface.
+  document.addEventListener('pointerdown', function (ev) {
+    var btn = ev.target.closest && ev.target.closest('.theme-etu main .btn');
+    if (!btn) {
+      return;
+    }
+    var r = btn.getBoundingClientRect();
+    var taille = Math.max(r.width, r.height);
+    var onde = document.createElement('span');
+    onde.className = 'etu-onde';
+    onde.style.width = onde.style.height = taille + 'px';
+    onde.style.left = (ev.clientX - r.left - taille / 2) + 'px';
+    onde.style.top = (ev.clientY - r.top - taille / 2) + 'px';
+    btn.appendChild(onde);
+    onde.addEventListener('animationend', function () { onde.remove(); });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 5. Barres de progression : elles partent de 0 puis se remplissent jusqu'à leur valeur.
+  // ---------------------------------------------------------------------------
+  document.querySelectorAll('main .progress-bar').forEach(function (barre) {
+    var cible = barre.style.width;
+    if (!cible) {
+      return;
+    }
+    barre.style.width = '0';
+    requestAnimationFrame(function () {
+      setTimeout(function () { barre.style.width = cible; }, 250);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 6. Compteurs : un élément avec data-count="12" défile de 0 à 12.
+  // ---------------------------------------------------------------------------
+  document.querySelectorAll('[data-count]').forEach(function (el) {
+    var fin = parseInt(el.getAttribute('data-count'), 10);
+    if (!fin || fin < 1) {
+      return;
+    }
+    var debut = performance.now();
+    var duree = 900 + Math.min(fin, 50) * 12;
+    el.textContent = '0';
+    (function etape(maintenant) {
+      var t = Math.min((maintenant - debut) / duree, 1);
+      var adouci = 1 - Math.pow(1 - t, 3); // départ rapide, arrivée douce
+      el.textContent = String(Math.round(fin * adouci));
+      if (t < 1) {
+        requestAnimationFrame(etape);
+      }
+    })(debut);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 7. Cercle qui suit le curseur, avec un léger retard (interpolation),
+  //    et qui grossit au-dessus d'un élément cliquable.
+  // ---------------------------------------------------------------------------
+  if (souris) {
+    var cercle = document.createElement('div');
+    cercle.className = 'etu-curseur';
+    cercle.setAttribute('aria-hidden', 'true');
+    corps.appendChild(cercle);
+
+    var sx = 0, sy = 0, cx = 0, cy = 0, enCours = false;
+    var cliquables = 'a, button, .btn, input, select, textarea, label, .nav-link, .page-link, [role="button"]';
+
+    function suivre() {
+      cx += (sx - cx) * 0.2;
+      cy += (sy - cy) * 0.2;
+      cercle.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0)';
+      if (Math.abs(sx - cx) > 0.1 || Math.abs(sy - cy) > 0.1) {
+        requestAnimationFrame(suivre);
+      } else {
+        enCours = false;
+      }
+    }
+    document.addEventListener('pointermove', function (ev) {
+      sx = ev.clientX;
+      sy = ev.clientY;
+      cercle.classList.add('etu-actif');
+      cercle.classList.toggle('etu-survol', !!(ev.target.closest && ev.target.closest(cliquables)));
+      if (!enCours) {
+        enCours = true;
+        requestAnimationFrame(suivre);
+      }
+    }, { passive: true });
+    document.addEventListener('pointerleave', function () { cercle.classList.remove('etu-actif'); });
+    document.documentElement.addEventListener('mouseleave', function () { cercle.classList.remove('etu-actif'); });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. Fondu de sortie entre pages, seulement si le navigateur ne gère pas
+  //    les View Transitions (qui s'en chargent déjà dans etudiant.css).
+  // ---------------------------------------------------------------------------
+  if (!window.CSSViewTransitionRule) {
+    document.addEventListener('click', function (ev) {
+      var lien = ev.target.closest && ev.target.closest('a[href]');
+      if (!lien || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+        return;
+      }
+      var url = new URL(lien.href, location.href);
+      var interne = url.origin === location.origin && !lien.target && !lien.hasAttribute('download');
+      var fichier = url.pathname.indexOf('download.php') !== -1;
+      var ancre = url.pathname === location.pathname && url.hash;
+      if (!interne || fichier || ancre) {
+        return;
+      }
+      ev.preventDefault();
+      corps.classList.add('etu-sortie');
+      setTimeout(function () { location.href = lien.href; }, 180);
+    });
+    // Retour arrière : la page revient du cache, on enlève le fondu.
+    window.addEventListener('pageshow', function () { corps.classList.remove('etu-sortie'); });
+  }
+})();

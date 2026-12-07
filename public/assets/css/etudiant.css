@@ -1,0 +1,682 @@
+/* ============================================================================
+ * Thème « Glace » de l'espace étudiant (M4)
+ * ----------------------------------------------------------------------------
+ * Chargé uniquement quand l'utilisateur connecté est un étudiant
+ * (voir includes/header.php : <body class="theme-etu">).
+ * Toutes les règles commencent par .theme-etu : les espaces entreprise,
+ * pédagogique et admin ne sont pas touchés.
+ *
+ * Palette (règle 60 / 30 / 10) :
+ *   60 % Polar White   : fond et surfaces en verre dépoli
+ *   30 % Glacier Blue  : textes secondaires, bordures, focus, graphiques
+ *   10 % Racing Red    : accent (#E4002B) : boutons principaux, élément actif
+ *
+ * Effets : verre dépoli (backdrop-filter), transitions fluides au survol,
+ * apparition des blocs, transition entre pages (View Transitions API).
+ * Tout est désactivé si l'utilisateur demande « réduire les animations ».
+ * ========================================================================== */
+
+/* ---------- 1. Variables du thème ---------- */
+.theme-etu {
+  --polar:        #F5F7FA;   /* Polar White */
+  --polar-2:      #E9EEF3;
+  --glacier:      #8FA8C0;   /* Glacier Blue */
+  --glacier-soft: #C9D7E4;
+  --glacier-deep: #4A6580;   /* Glacier Blue foncé, pour le texte */
+  --ink:          #1E2B38;   /* texte principal */
+  --muted:        #6B7F93;
+  --red:          #E4002B;   /* Racing Red (CMYK 0,100,81,11 / RGB 228,0,43) */
+  --red-2:        #FF3355;
+  --red-tint:     rgba(228, 0, 43, .10);
+
+  --glass:        rgba(255, 255, 255, .55);
+  --glass-strong: rgba(255, 255, 255, .75);
+  --glass-border: rgba(255, 255, 255, .80);
+  --blur:         blur(18px) saturate(160%);
+
+  --radius:       20px;
+  --radius-sm:    12px;
+  --shadow:       0 10px 30px -12px rgba(30, 43, 56, .22), 0 2px 6px rgba(30, 43, 56, .05);
+  --shadow-hover: 0 22px 45px -18px rgba(74, 101, 128, .45), 0 4px 12px rgba(30, 43, 56, .08);
+  --ease:         cubic-bezier(.22, 1, .36, 1);     /* départ rapide, arrivée douce */
+  --ease-spring:  cubic-bezier(.34, 1.56, .64, 1);  /* léger rebond */
+
+  /* Variables Bootstrap redéfinies pour que ses composants suivent la palette */
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--polar);
+  --bs-body-font-family: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --bs-link-color-rgb: 74, 101, 128;
+  --bs-link-hover-color-rgb: 228, 0, 43;
+  --bs-border-color: rgba(143, 168, 192, .35);
+  --bs-secondary-color: var(--muted);
+}
+
+/* ---------- 2. Fond : blanc polaire + halos bleu glacier et rouge qui dérivent ---------- */
+.theme-etu {
+  background: var(--polar);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+.theme-etu main { flex: 1; }
+
+.theme-etu::before,
+.theme-etu::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+/* Grand halo bleu glacier (30 %) */
+.theme-etu::before {
+  width: 60vw; height: 60vw;
+  top: -20vw; right: -15vw;
+  background: radial-gradient(circle, rgba(143, 168, 192, .75), rgba(201, 215, 228, .3) 55%, transparent 70%);
+  animation: etuDerive 22s ease-in-out infinite alternate;
+}
+/* Petit halo rouge (accent 10 %) */
+.theme-etu::after {
+  width: 35vw; height: 35vw;
+  bottom: -15vw; left: -10vw;
+  background: radial-gradient(circle, rgba(228, 0, 43, .22), transparent 65%);
+  animation: etuDerive 28s ease-in-out infinite alternate-reverse;
+}
+@keyframes etuDerive {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-6vw, 5vw) scale(1.12); }
+}
+
+.theme-etu ::selection { background: var(--red-tint); color: var(--red); }
+
+/* Barre de défilement discrète */
+.theme-etu ::-webkit-scrollbar { width: 10px; height: 10px; }
+.theme-etu ::-webkit-scrollbar-thumb { background: rgba(143, 168, 192, .45); border-radius: 99px; border: 2px solid var(--polar); }
+.theme-etu ::-webkit-scrollbar-thumb:hover { background: var(--glacier-deep); }
+
+/* ---------- 3. Typographie ---------- */
+.theme-etu h1, .theme-etu .h1, .theme-etu h2, .theme-etu .h2,
+.theme-etu h3, .theme-etu .h3 {
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+/* Titre de page : dégradé encre → bleu glacier */
+.theme-etu main > h1, .theme-etu main > .h3 {
+  background: linear-gradient(100deg, var(--ink) 30%, var(--glacier-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.theme-etu h2.h6.text-muted, .theme-etu .card h2.h6 {
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--muted) !important;
+}
+.theme-etu .text-muted { color: var(--muted) !important; }
+.theme-etu .display-6 { font-weight: 750; letter-spacing: -.03em; color: var(--ink); }
+
+/* Liens du contenu : soulignement qui se dessine au survol */
+.theme-etu main a:not(.btn):not(.nav-link):not(.page-link):not(.list-group-item):not(.text-decoration-none) {
+  color: var(--glacier-deep);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: color .3s var(--ease), background-size .4s var(--ease);
+}
+.theme-etu main a:not(.btn):not(.nav-link):not(.page-link):not(.list-group-item):not(.text-decoration-none):hover {
+  color: var(--red);
+  background-size: 100% 1.5px;
+}
+
+/* ---------- 4. Barre de navigation en verre, collée en haut ---------- */
+.theme-etu .navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: rgba(255, 255, 255, .62) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 6px 24px -16px rgba(30, 43, 56, .35);
+  view-transition-name: etu-navbar;           /* la barre reste fixe pendant les changements de page */
+  --bs-navbar-color: var(--glacier-deep);
+  --bs-navbar-hover-color: var(--ink);
+  --bs-navbar-active-color: var(--red);
+  --bs-navbar-brand-color: var(--ink);
+  --bs-navbar-brand-hover-color: var(--ink);
+}
+/* Menu sur une seule ligne : conteneur plus large, pas de retour à la ligne */
+.theme-etu .navbar > .container {
+  max-width: min(1560px, 96vw);
+  flex-wrap: nowrap;
+  gap: .75rem;
+}
+.theme-etu .navbar-brand {
+  font-weight: 800;
+  letter-spacing: -.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  flex-shrink: 0;
+}
+/* Petit point rouge devant le nom du site */
+.theme-etu .navbar-brand::before {
+  content: "";
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px var(--red-tint);
+  animation: etuPouls 2.4s ease-in-out infinite;
+}
+.theme-etu .navbar-nav {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: .15rem;
+}
+/* Si l'écran est trop étroit, le menu défile horizontalement au lieu de passer à la ligne */
+.theme-etu .navbar-nav.me-auto {
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.theme-etu .navbar-nav.me-auto::-webkit-scrollbar { display: none; }
+
+.theme-etu .navbar .nav-link {
+  position: relative;
+  white-space: nowrap;
+  font-size: .86rem;
+  font-weight: 600;
+  padding: .5rem .75rem !important;
+  border-radius: 10px;
+  transition: color .3s var(--ease), background-color .3s var(--ease);
+}
+.theme-etu .navbar a.nav-link:hover { background: rgba(143, 168, 192, .16); }
+/* Trait rouge sous l'élément actif / survolé, qui s'étire depuis le centre */
+.theme-etu .navbar a.nav-link::after {
+  content: "";
+  position: absolute;
+  left: .75rem; right: .75rem; bottom: .2rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--red);
+  transform: scaleX(0);
+  transition: transform .4s var(--ease);
+}
+.theme-etu .navbar a.nav-link:hover::after { transform: scaleX(.5); }
+.theme-etu .navbar a.nav-link.active { color: var(--red) !important; }
+.theme-etu .navbar a.nav-link.active::after { transform: scaleX(1); }
+
+/* Email de l'utilisateur sous forme de pastille, tronquée si trop longue */
+.theme-etu .navbar span.nav-link {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: .78rem;
+  background: rgba(143, 168, 192, .14);
+  border: 1px solid rgba(143, 168, 192, .3);
+  border-radius: 99px;
+  padding: .3rem .8rem !important;
+}
+/* Sous 1600 px, la pastille email est masquée pour garder tout le menu sur une ligne */
+@media (max-width: 1599.98px) { .theme-etu .navbar span.nav-link { display: none; } }
+
+/* Bouton Déconnexion : lien rouge discret */
+.theme-etu .navbar .btn-link.nav-link { color: var(--red) !important; }
+.theme-etu .navbar .btn-link.nav-link:hover { background: var(--red-tint); }
+
+/* Compteurs (notifications, messages) : pastille rouge qui pulse */
+.theme-etu .navbar .badge.bg-danger {
+  background: var(--red) !important;
+  color: #fff !important;
+  border: 0;
+  animation: etuPouls 2.4s ease-in-out infinite;
+}
+@keyframes etuPouls {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(228, 0, 43, .35); }
+  50%      { box-shadow: 0 0 0 6px rgba(228, 0, 43, 0); }
+}
+
+/* ---------- 5. Cartes en verre dépoli ---------- */
+/* @property permet d'animer la variable du halo (transition douce de 0 à 1) */
+@property --etu-spot {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.theme-etu .card {
+  --mx: 50%;
+  --my: 50%;
+  background:
+    radial-gradient(420px circle at var(--mx) var(--my),
+      rgba(143, 168, 192, calc(.28 * var(--etu-spot))), transparent 45%),
+    var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition:
+    transform .55s var(--ease),
+    box-shadow .55s var(--ease),
+    border-color .4s var(--ease),
+    --etu-spot .5s var(--ease);
+}
+/* Au survol : la carte se soulève, le halo suit le curseur (coordonnées --mx/--my posées par etudiant.js) */
+.theme-etu .card:hover {
+  --etu-spot: 1;
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+  border-color: rgba(143, 168, 192, .65);
+}
+.theme-etu .card-header {
+  background: transparent;
+  border-bottom: 1px solid rgba(143, 168, 192, .25);
+  font-weight: 700;
+}
+.theme-etu .card-footer { background: transparent; border-top: 1px solid rgba(143, 168, 192, .25); }
+
+/* ---------- 6. Boutons : reflet, soulèvement, effet « aimant », onde au clic ---------- */
+.theme-etu .btn {
+  --bs-btn-border-radius: var(--radius-sm);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  font-weight: 650;
+  letter-spacing: .01em;
+  translate: var(--tx, 0) var(--ty, 0);       /* déplacement « aimant » (etudiant.js) */
+  transition:
+    transform .35s var(--ease-spring),
+    translate .35s var(--ease),
+    box-shadow .35s var(--ease),
+    background-color .3s var(--ease),
+    border-color .3s var(--ease),
+    color .3s var(--ease);
+}
+/* Reflet qui traverse le bouton au survol */
+.theme-etu .btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform .8s var(--ease);
+}
+.theme-etu .btn:hover::before { transform: translateX(120%); }
+.theme-etu .btn:hover { transform: translateY(-2px); }
+.theme-etu .btn:active { transform: translateY(0) scale(.96); transition-duration: .1s; }
+.theme-etu .btn:focus-visible { box-shadow: 0 0 0 4px rgba(143, 168, 192, .45); }
+
+/* Bouton principal : Racing Red (accent 10 %) */
+.theme-etu .btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  background: linear-gradient(135deg, var(--red), var(--red-2));
+  border: 0;
+  box-shadow: 0 8px 20px -10px rgba(228, 0, 43, .7);
+}
+.theme-etu .btn-primary:hover,
+.theme-etu .btn-primary:focus-visible {
+  background: linear-gradient(135deg, var(--red), var(--red-2));
+  box-shadow: 0 14px 28px -12px rgba(228, 0, 43, .8), 0 0 0 4px var(--red-tint);
+}
+
+/* Bouton de validation (ex. « Répondre ») : bleu glacier foncé */
+.theme-etu .btn-success {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  background: linear-gradient(135deg, var(--glacier-deep), var(--glacier));
+  border: 0;
+  box-shadow: 0 8px 20px -10px rgba(74, 101, 128, .7);
+}
+.theme-etu .btn-success:hover { background: linear-gradient(135deg, var(--glacier-deep), var(--glacier)); box-shadow: var(--shadow-hover); }
+
+/* Boutons secondaires : verre + bordure glacier */
+.theme-etu .btn-outline-secondary,
+.theme-etu .btn-secondary,
+.theme-etu .btn-light,
+.theme-etu .btn-outline-primary {
+  --bs-btn-color: var(--glacier-deep);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-active-color: var(--ink);
+  background: var(--glass-strong);
+  border: 1px solid rgba(143, 168, 192, .55);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.theme-etu .btn-outline-secondary:hover,
+.theme-etu .btn-secondary:hover,
+.theme-etu .btn-light:hover,
+.theme-etu .btn-outline-primary:hover {
+  background: #fff;
+  border-color: var(--glacier);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Boutons de suppression : contour rouge qui se remplit au survol */
+.theme-etu .btn-outline-danger,
+.theme-etu .btn-danger {
+  --bs-btn-color: var(--red);
+  --bs-btn-border-color: rgba(228, 0, 43, .45);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--red);
+  --bs-btn-hover-border-color: var(--red);
+  background: rgba(255, 255, 255, .5);
+}
+.theme-etu .btn-danger { --bs-btn-color: #fff; background: var(--red); }
+.theme-etu .btn-outline-danger:hover,
+.theme-etu .btn-danger:hover { background: var(--red); box-shadow: 0 12px 24px -12px rgba(228, 0, 43, .7); }
+
+/* Onde circulaire au clic (élément ajouté par etudiant.js) */
+.theme-etu .etu-onde {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  transform: scale(0);
+  background: rgba(255, 255, 255, .55);
+  pointer-events: none;
+  animation: etuOnde .65s var(--ease) forwards;
+}
+.theme-etu .btn-outline-secondary .etu-onde,
+.theme-etu .btn-light .etu-onde { background: rgba(143, 168, 192, .35); }
+@keyframes etuOnde { to { transform: scale(2.6); opacity: 0; } }
+
+/* ---------- 7. Formulaires ---------- */
+.theme-etu .form-label {
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--glacier-deep);
+  margin-bottom: .35rem;
+}
+.theme-etu .form-control,
+.theme-etu .form-select {
+  background-color: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(143, 168, 192, .45);
+  border-radius: var(--radius-sm);
+  padding: .62rem .9rem;
+  color: var(--ink);
+  transition:
+    border-color .3s var(--ease),
+    box-shadow .3s var(--ease),
+    background-color .3s var(--ease),
+    transform .3s var(--ease);
+}
+.theme-etu .form-control:hover,
+.theme-etu .form-select:hover { border-color: var(--glacier); background-color: rgba(255, 255, 255, .85); }
+/* Focus : halo bleu glacier et léger soulèvement */
+.theme-etu .form-control:focus,
+.theme-etu .form-select:focus {
+  background-color: #fff;
+  border-color: var(--glacier);
+  box-shadow: 0 0 0 4px rgba(143, 168, 192, .25), 0 10px 22px -16px rgba(74, 101, 128, .6);
+  transform: translateY(-1px);
+}
+/* Champs en lecture seule (email, CNE) */
+.theme-etu .form-control:disabled,
+.theme-etu .form-control[readonly] {
+  background-color: rgba(233, 238, 243, .7);
+  color: var(--muted);
+  border-style: dashed;
+  transform: none;
+}
+.theme-etu .form-control::placeholder { color: #9AABBC; }
+.theme-etu .form-check-input:checked { background-color: var(--red); border-color: var(--red); }
+.theme-etu .form-check-input:focus { box-shadow: 0 0 0 4px var(--red-tint); border-color: var(--red); }
+.theme-etu .form-text { color: var(--muted); }
+.theme-etu .is-invalid { border-color: var(--red) !important; }
+
+/* ---------- 8. Onglets du profil : pilules en verre ---------- */
+.theme-etu .nav-tabs {
+  border: 0;
+  gap: .4rem;
+  padding: .35rem;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.theme-etu .nav-tabs .nav-link {
+  border: 0;
+  border-radius: 12px;
+  color: var(--glacier-deep);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .35s var(--ease), color .35s var(--ease), box-shadow .35s var(--ease);
+}
+.theme-etu .nav-tabs .nav-link:hover { background: rgba(255, 255, 255, .7); color: var(--ink); }
+.theme-etu .nav-tabs .nav-link.active {
+  background: #fff;
+  color: var(--red);
+  box-shadow: 0 6px 16px -10px rgba(30, 43, 56, .45);
+}
+
+/* ---------- 9. Pastilles de statut (badges) ---------- */
+.theme-etu .badge {
+  font-weight: 650;
+  font-size: .72rem;
+  padding: .38em .75em;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  transition: transform .3s var(--ease-spring);
+}
+.theme-etu a:hover > .badge, .theme-etu .badge:hover { transform: scale(1.06); }
+/* Teintes douces au lieu des aplats Bootstrap. Vert, ambre et rouge sont gardés
+   pour les statuts parce qu'ils portent un sens (accepté, en attente, refusé). */
+.theme-etu main .badge.bg-primary   { background: rgba(74, 101, 128, .14) !important; color: var(--glacier-deep) !important; border-color: rgba(74, 101, 128, .25); }
+.theme-etu main .badge.bg-info      { background: rgba(143, 168, 192, .22) !important; color: #3E5974 !important; border-color: rgba(143, 168, 192, .4); }
+.theme-etu main .badge.bg-secondary,
+.theme-etu main .badge.text-bg-light,
+.theme-etu main .badge.bg-light     { background: rgba(233, 238, 243, .9) !important; color: var(--muted) !important; border-color: rgba(143, 168, 192, .35); }
+.theme-etu main .badge.bg-warning   { background: rgba(245, 166, 35, .16) !important; color: #9A5B00 !important; border-color: rgba(245, 166, 35, .35); }
+.theme-etu main .badge.bg-success   { background: rgba(31, 160, 100, .14) !important; color: #17794A !important; border-color: rgba(31, 160, 100, .3); }
+.theme-etu main .badge.bg-danger    { background: var(--red-tint) !important; color: var(--red) !important; border-color: rgba(228, 0, 43, .3); }
+.theme-etu main .badge.bg-dark      { background: rgba(30, 43, 56, .1) !important; color: var(--ink) !important; border-color: rgba(30, 43, 56, .2); }
+
+/* ---------- 10. Barres de progression (complétude du profil, stage) ---------- */
+.theme-etu .progress {
+  height: 12px;
+  border-radius: 99px;
+  background: rgba(143, 168, 192, .2);
+  box-shadow: inset 0 1px 2px rgba(30, 43, 56, .08);
+  overflow: hidden;
+}
+.theme-etu .progress-bar {
+  position: relative;
+  font-size: .62rem;
+  font-weight: 700;
+  border-radius: 99px;
+  overflow: hidden;
+  transition: width 1.4s var(--ease);       /* la barre se remplit à l'ouverture (etudiant.js) */
+}
+.theme-etu .progress-bar.bg-danger  { background: linear-gradient(90deg, var(--red), var(--red-2)) !important; }
+.theme-etu .progress-bar.bg-warning { background: linear-gradient(90deg, var(--glacier), var(--glacier-soft)) !important; color: var(--ink); }
+.theme-etu .progress-bar.bg-success,
+.theme-etu .progress-bar:not([class*="bg-"]) { background: linear-gradient(90deg, var(--glacier-deep), var(--glacier)) !important; }
+/* Reflet qui glisse en boucle sur la barre */
+.theme-etu .progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  transform: translateX(-100%);
+  animation: etuReflet 2.6s var(--ease) infinite;
+}
+@keyframes etuReflet { 60%, 100% { transform: translateX(100%); } }
+
+/* ---------- 11. Messages (alertes) ---------- */
+.theme-etu .alert {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--glacier);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  animation: etuGlisse .6s var(--ease) both;
+}
+.theme-etu .alert-success { border-left-color: #1FA064; }
+.theme-etu .alert-danger  { border-left-color: var(--red); }
+.theme-etu .alert-warning { border-left-color: #F5A623; }
+.theme-etu .alert-info,
+.theme-etu .alert-light   { border-left-color: var(--glacier); }
+@keyframes etuGlisse { from { opacity: 0; transform: translateY(-10px); } }
+
+/* ---------- 12. Listes, tableaux, pagination ---------- */
+.theme-etu .list-group { --bs-list-group-bg: transparent; --bs-list-group-border-color: rgba(143, 168, 192, .25); }
+.theme-etu .list-group-item {
+  transition: background-color .3s var(--ease), padding-left .35s var(--ease);
+}
+.theme-etu .list-group-item:hover { background: rgba(255, 255, 255, .55); padding-left: 1.4rem; }
+
+.theme-etu .table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(255, 255, 255, .6); }
+.theme-etu .table thead th {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  border-bottom-color: rgba(143, 168, 192, .4);
+}
+.theme-etu .table tbody tr { transition: background-color .25s var(--ease); }
+
+.theme-etu .pagination { gap: .35rem; }
+.theme-etu .page-link {
+  border: 1px solid rgba(143, 168, 192, .4);
+  border-radius: 10px !important;
+  background: var(--glass);
+  color: var(--glacier-deep);
+  font-weight: 600;
+  transition: transform .3s var(--ease-spring), background-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu .page-link:hover { background: #fff; color: var(--red); transform: translateY(-2px); }
+.theme-etu .page-item.active .page-link { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 8px 18px -10px rgba(228, 0, 43, .8); }
+
+.theme-etu .border, .theme-etu .border-top { border-color: rgba(143, 168, 192, .3) !important; }
+.theme-etu .text-bg-light { background: rgba(255, 255, 255, .6) !important; }
+
+/* ---------- 13. Pied de page ---------- */
+.theme-etu > footer {
+  background: rgba(255, 255, 255, .45);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-top: 1px solid var(--glass-border) !important;
+  color: var(--muted) !important;
+  font-size: .85rem;
+}
+
+/* ---------- 14. Tableau de bord : bandeau d'accueil ---------- */
+.theme-etu .etu-hero {
+  position: relative;
+  padding: 2rem 2.2rem;
+  border-radius: 28px;
+  background:
+    radial-gradient(600px circle at 100% 0%, rgba(143, 168, 192, .35), transparent 60%),
+    radial-gradient(400px circle at 0% 100%, rgba(228, 0, 43, .08), transparent 60%),
+    var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.theme-etu .etu-surtitre {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .4rem;
+}
+.theme-etu .etu-titre {
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  margin-bottom: .3rem;
+}
+.theme-etu .etu-accent {
+  background: linear-gradient(100deg, var(--red), var(--red-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.theme-etu .etu-soustitre { color: var(--glacier-deep); margin-bottom: 1.2rem; }
+
+/* ---------- 15. Apparition des blocs ---------- */
+/* Les blocs n'apparaissent en fondu que si etudiant.js tourne (classe .etu-js sur <html>) :
+   sans JavaScript, tout reste visible. */
+.etu-js .theme-etu .etu-revele {
+  opacity: 0;
+  transform: translateY(18px) scale(.985);
+  filter: blur(4px);
+  transition:
+    opacity .7s var(--ease),
+    transform .8s var(--ease),
+    filter .7s var(--ease);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.etu-js .theme-etu .etu-revele.etu-visible {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+/* Après l'apparition, etudiant.js retire .etu-revele : les cartes retrouvent leurs transitions de survol. */
+
+/* Fondu de sortie quand on change de page (navigateurs sans View Transitions) */
+.theme-etu.etu-sortie main { opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
+
+/* ---------- 16. Transition entre les pages (Chrome, Edge, Safari récents) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: etuPageSort .28s var(--ease) both; }
+::view-transition-new(root) { animation: etuPageEntre .5s var(--ease) both; }
+@keyframes etuPageSort  { to   { opacity: 0; transform: translateY(-8px); filter: blur(6px); } }
+@keyframes etuPageEntre { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
+
+/* ---------- 17. Halo qui suit le curseur (souris uniquement) ---------- */
+.etu-curseur {
+  position: fixed;
+  top: 0; left: 0;
+  width: 34px; height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(74, 101, 128, .45);
+  background: rgba(143, 168, 192, .12);
+  pointer-events: none;
+  z-index: 2000;
+  opacity: 0;
+  transition: width .35s var(--ease), height .35s var(--ease), margin .35s var(--ease),
+              background-color .35s var(--ease), border-color .35s var(--ease), opacity .3s;
+}
+.etu-curseur.etu-actif { opacity: 1; }
+/* Sur un élément cliquable, le halo grossit et prend la couleur d'accent */
+.etu-curseur.etu-survol {
+  width: 56px; height: 56px;
+  margin: -28px 0 0 -28px;
+  border-color: rgba(228, 0, 43, .45);
+  background: rgba(228, 0, 43, .07);
+}
+
+/* ---------- 18. Accessibilité : respecter « réduire les animations » ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .theme-etu *, .theme-etu *::before, .theme-etu *::after,
+  .theme-etu::before, .theme-etu::after {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+  }
+  .etu-js .theme-etu .etu-revele { opacity: 1; transform: none; filter: none; }
+  .etu-curseur { display: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

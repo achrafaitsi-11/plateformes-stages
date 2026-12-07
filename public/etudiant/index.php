@@ -67,7 +67,22 @@ $nbNotifs = nombreNotificationsNonLues((int)$user['id']);
 $pageTitle = 'Tableau de bord';
 require __DIR__ . '/../../includes/header.php';
 ?>
-<h1 class="h3 mb-4">Bonjour <?= e($etu['prenom']) ?></h1>
+<?php
+// Date du jour en français pour le bandeau d'accueil (sans dépendre de l'extension intl).
+$jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+$mois  = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+$aujourdhui = $jours[(int)date('w')] . ' ' . (int)date('j') . ' ' . $mois[(int)date('n')] . ' ' . date('Y');
+?>
+<!-- Bandeau d'accueil : salutation, date et deux raccourcis -->
+<section class="etu-hero mb-4">
+  <p class="etu-surtitre">Espace étudiant · <?= e($aujourdhui) ?></p>
+  <h1 class="etu-titre">Bonjour <span class="etu-accent"><?= e($etu['prenom']) ?></span></h1>
+  <p class="etu-soustitre">Voici où en est ta recherche de stage aujourd'hui.</p>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/offres.php">Explorer les offres</a>
+    <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/etudiant/profil.php">Compléter mon profil</a>
+  </div>
+</section>
 
 <?php foreach ($aConfirmer as $c): ?>
   <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -91,7 +106,8 @@ require __DIR__ . '/../../includes/header.php';
   <div class="col-md-4">
     <div class="card h-100 card-body etu-carte">
       <h2 class="h6 text-muted">Mes candidatures</h2>
-      <div class="display-6"><?= (int)$totalCandidatures ?></div>
+      <!-- data-count : le chiffre défile de 0 à sa valeur (assets/js/etudiant.js) -->
+      <div class="display-6" data-count="<?= (int)$totalCandidatures ?>"><?= (int)$totalCandidatures ?></div>
       <div class="small">
         <?php foreach ($parStatut as $statut => $n): ?>
           <a class="text-decoration-none" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=<?= e((string)$statut) ?>"><?= etuStatutBadge((string)$statut) ?> <?= (int)$n ?></a>
