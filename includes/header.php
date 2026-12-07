@@ -20,6 +20,9 @@ $themeEtudiant = $user && $user['role'] === 'etudiant';
   <?php endif; ?>
 </head>
 <body<?= $themeEtudiant ? ' class="theme-etu"' : '' ?>>
+<?php if ($themeEtudiant): ?>
+  <?php require __DIR__ . '/etu_layout.php'; // barre latérale + barre du haut de l'espace étudiant (M4) ?>
+<?php else: ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
     <a class="navbar-brand" href="<?= e(BASE_URL) ?>/index.php">Plateforme de stages</a>
@@ -55,7 +58,8 @@ $themeEtudiant = $user && $user['role'] === 'etudiant';
     </ul>
   </div>
 </nav>
-<main class="container my-4">
+<?php endif; ?>
+<main class="<?= $themeEtudiant ? 'etu-main' : 'container my-4' ?>">
 <?php foreach (getFlashes() as $f): ?>
   <div class="alert alert-<?= e($f['type']) ?>"><?= e($f['message']) ?></div>
 <?php endforeach; ?>

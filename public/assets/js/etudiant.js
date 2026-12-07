@@ -7,7 +7,7 @@
  * fonctionne exactement pareil.
  *
  * Effets :
- *  1. Lien actif du menu en rouge
+ *  1. Lien actif de la barre latérale en rouge
  *  2. Apparition progressive des blocs au défilement
  *  3. Halo qui suit le curseur à l'intérieur des cartes
  *  4. Boutons « aimantés » et onde au clic
@@ -39,22 +39,17 @@
     'preferences.php': 'profil.php',
     'offre_detail.php': 'offres.php',
     'postuler.php': 'offres.php',
-    'mes_candidatures.php': 'candidatures.php'
+    'mes_candidatures.php': 'candidatures.php',
+    'conversation.php': 'messages.php'
   };
   var pageCourante = location.pathname.split('/').pop() || 'index.php';
   var pageMenu = rattachements[pageCourante] || pageCourante;
-  var dossierCourant = location.pathname.indexOf('/etudiant/') !== -1 ? 'etudiant' : '';
 
-  document.querySelectorAll('.navbar .navbar-nav.me-auto a.nav-link').forEach(function (lien) {
-    var chemin = new URL(lien.href, location.href).pathname;
-    var fichier = chemin.split('/').pop();
-    var memeDossier = (chemin.indexOf('/etudiant/') !== -1 ? 'etudiant' : '') === dossierCourant
-      || pageMenu === 'offres.php';
-    if (fichier === pageMenu && memeDossier) {
+  document.querySelectorAll('.etu-sidebar a.etu-lien').forEach(function (lien) {
+    var fichier = new URL(lien.href, location.href).pathname.split('/').pop();
+    if (fichier === pageMenu) {
       lien.classList.add('active');
       lien.setAttribute('aria-current', 'page');
-      // Si le menu défile (petit écran), on amène le lien actif dans la zone visible.
-      lien.scrollIntoView({ block: 'nearest', inline: 'center' });
     }
   });
 
@@ -70,7 +65,7 @@
   //    quand il entre à l'écran, avec un petit décalage entre voisins (--i).
   // ---------------------------------------------------------------------------
   var blocs = document.querySelectorAll(
-    'main > h1, main > .etu-hero, main > .nav-tabs, main .card, main > form, main > .row > [class*="col"] > :not(.card), main .list-group'
+    'main > h1, main > .nav-tabs, main .card, main > form, main .etu-hero, main > .row > [class*="col"] > :not(.card), main .list-group'
   );
   var observateur = new IntersectionObserver(function (entrees) {
     entrees.forEach(function (entree) {
