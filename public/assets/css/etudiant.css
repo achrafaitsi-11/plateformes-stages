@@ -1782,3 +1782,15 @@
 /* 27. Boutons d'action d'une offre : alignés, avec un vrai espace entre eux (le bouton Favori ne colle plus) */
 .etu-actions-offre { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .etu-actions-offre .alert { flex: 0 0 100%; }
+
+/* 28. Glissement du contenu quand on change d'onglet (même sens que le cadre : gauche ↔ droite) */
+.etu-onglet-contenu { will-change: transform, opacity; }
+html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
+.etu-onglet-sort-g { animation: etuOngSortG .32s cubic-bezier(.4, 0, .6, 1) both; }
+.etu-onglet-sort-d { animation: etuOngSortD .32s cubic-bezier(.4, 0, .6, 1) both; }
+.etu-onglet-entre-d { animation: etuOngEntreD .5s cubic-bezier(.22, 1, .36, 1) both; }
+.etu-onglet-entre-g { animation: etuOngEntreG .5s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes etuOngSortG  { to   { opacity: 0; transform: translateX(-70px); } }
+@keyframes etuOngSortD  { to   { opacity: 0; transform: translateX(70px); } }
+@keyframes etuOngEntreD { from { opacity: 0; transform: translateX(70px); } }
+@keyframes etuOngEntreG { from { opacity: 0; transform: translateX(-70px); } }

@@ -259,6 +259,23 @@
   }
 
   document.querySelectorAll('main .nav-tabs, main .nav-pills').forEach(function (nav) {
+    // Tout ce qui suit la barre d'onglets (dans le même bloc) est regroupé : c'est ce contenu qui glisse.
+    var contenu = null;
+    if (nav.parentElement && nav.nextElementSibling) {
+      contenu = document.createElement('div');
+      contenu.className = 'etu-onglet-contenu';
+      while (nav.nextElementSibling) { contenu.appendChild(nav.nextElementSibling); }
+      nav.parentElement.appendChild(contenu);
+      // Arrivée sur la page : si on vient d'un clic sur un onglet, le contenu entre du côté du nouvel onglet.
+      var memo = null;
+      try { memo = JSON.parse(sessionStorage.getItem('etuSensOnglet') || 'null'); sessionStorage.removeItem('etuSensOnglet'); } catch (e) { memo = null; }
+      if (memo && Date.now() - memo.t < 4000) { window.etuArriveeOnglet = true; }
+      if (memo && Date.now() - memo.t < 4000 && !sansAnim) {
+        document.documentElement.classList.add('etu-glisse-page');
+        contenu.classList.add(memo.sens > 0 ? 'etu-onglet-entre-d' : 'etu-onglet-entre-g');
+        setTimeout(function () { document.documentElement.classList.remove('etu-glisse-page'); }, 700);
+      }
+    }
     var actif = nav.querySelector('.nav-link.active');
     if (!actif) { return; }
     var pastille = document.createElement('span');
@@ -285,9 +302,17 @@
       }
       if (sansAnim) { return; }                     // mouvement réduit : navigation immédiate
       ev.preventDefault();
+      // Sens du glissement : +1 si l'onglet choisi est à droite de l'onglet actuel, -1 s'il est à gauche.
+      var liens = Array.prototype.slice.call(nav.querySelectorAll('.nav-link'));
+      var sens = liens.indexOf(lien) > liens.indexOf(nav.querySelector('.nav-link.active')) ? 1 : -1;
       nav.querySelectorAll('.nav-link').forEach(function (a) { a.classList.toggle('active', a === lien); });
       placerPastille(nav, pastille, lien);
-      setTimeout(function () { location.href = lien.href; }, 380);
+      // Le contenu actuel sort du côté opposé au sens du déplacement (vers la gauche si on va à droite)…
+      document.documentElement.classList.add('etu-glisse-page');
+      if (contenu) { contenu.classList.add(sens > 0 ? 'etu-onglet-sort-g' : 'etu-onglet-sort-d'); }
+      // … et la page suivante le fera entrer depuis le côté du nouvel onglet.
+      try { sessionStorage.setItem('etuSensOnglet', JSON.stringify({ sens: sens, t: Date.now() })); } catch (e) { /* stockage indisponible : pas de glissement à l'arrivée */ }
+      setTimeout(function () { location.href = lien.href; }, 320);
     });
   });
 
@@ -342,3 +367,8 @@
     });
   });
 })();
+
+// Quand on change d'onglet, le glissement du contenu remplace le fondu général de la page.
+window.addEventListener('pagereveal', function (ev) {
+  if (window.etuArriveeOnglet && ev.viewTransition) { ev.viewTransition.skipTransition(); }
+});
