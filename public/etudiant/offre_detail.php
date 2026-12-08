@@ -131,8 +131,9 @@ require __DIR__ . '/../../includes/header.php';
         <li><strong>Rémunération :</strong> <?= e(etuRemuneration($offre)) ?></li>
         <?php if ($offre['adresse']): ?><li><strong>Adresse :</strong> <?= e($offre['adresse']) ?></li><?php endif; ?>
       </ul>
+      <div class="etu-actions-offre">
       <?php if ($maCandidature): ?>
-        <div class="alert alert-info mb-2">Tu as déjà postulé : <?= etuStatutBadge((string)$maCandidature['statut']) ?></div>
+        <div class="alert alert-info mb-2 w-100">Tu as déjà postulé : <?= etuStatutBadge((string)$maCandidature['statut']) ?></div>
         <a class="btn btn-outline-primary" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php">Voir mes candidatures</a>
       <?php elseif ($ouverte): ?>
         <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/etudiant/postuler.php?offre=<?= (int)$offre['id'] ?>">Postuler</a>
@@ -140,8 +141,9 @@ require __DIR__ . '/../../includes/header.php';
         <button class="btn btn-secondary" type="button" disabled>Candidatures fermées</button>
       <?php endif; ?>
       <?php if ($offre['statut'] === 'publiee' || $estFavori): ?>
-        <span class="ms-2"><?= etuBoutonFavori((int)$offre['id'], $estFavori) ?></span>
+        <span><?= etuBoutonFavori((int)$offre['id'], $estFavori) ?></span>
       <?php endif; ?>
+      </div>
     </div>
 
     <div class="card card-body mb-3">

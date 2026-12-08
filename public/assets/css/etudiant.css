@@ -1778,3 +1778,7 @@
 .etu-pdf-lien:hover { background: var(--accent); color: var(--on-accent); }
 
 @media (prefers-reduced-motion: reduce) { .etu-seg-pill, .etu-vue, .etu-bulle-ligne { transition: none !important; animation: none !important; } }
+
+/* 27. Boutons d'action d'une offre : alignés, avec un vrai espace entre eux (le bouton Favori ne colle plus) */
+.etu-actions-offre { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.etu-actions-offre .alert { flex: 0 0 100%; }

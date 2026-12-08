@@ -32,6 +32,9 @@ const ETU_STATUTS_CANDIDATURE = [
 ];
 
 /** Pastille colorée du statut d'une candidature (HTML déjà échappé). */
+// Les anneaux SVG (profil complété) viennent d'etu_graphiques.php
+require_once __DIR__ . '/etu_graphiques.php';
+
 function etuStatutBadge(string $statut, ?int $nombre = null): string
 {
     [$libelle, $couleur] = ETU_STATUTS_CANDIDATURE[$statut] ?? [$statut, 'secondary'];
