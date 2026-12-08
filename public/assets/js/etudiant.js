@@ -366,6 +366,60 @@
       }
     });
   });
+  // ---------------------------------------------------------------------------
+  // 12. Sélecteur de thème : l'icône palette ouvre la liste ; un clic applique le thème tout de suite
+  //     et le mémorise dans le cookie « etu_theme » (relu par PHP à la page suivante : aucun clignotement).
+  // ---------------------------------------------------------------------------
+  var boutonThemes = document.getElementById('etu-themes-bouton');
+  var panneauThemes = document.getElementById('etu-themes-liste');
+  if (boutonThemes && panneauThemes) {
+    panneauThemes.querySelectorAll('li').forEach(function (li, i) { li.style.setProperty('--i', i); });
+    var minuterie = null;
+    var fermerThemes = function () {
+      panneauThemes.classList.remove('ouvert');
+      boutonThemes.setAttribute('aria-expanded', 'false');
+      clearTimeout(minuterie);
+      minuterie = setTimeout(function () { panneauThemes.hidden = true; }, 260);
+    };
+    var ouvrirThemes = function () {
+      clearTimeout(minuterie);
+      panneauThemes.hidden = false;
+      boutonThemes.setAttribute('aria-expanded', 'true');
+      requestAnimationFrame(function () { requestAnimationFrame(function () { panneauThemes.classList.add('ouvert'); }); });
+      var actif = panneauThemes.querySelector('.actif');
+      if (actif && actif.scrollIntoView) { actif.scrollIntoView({ block: 'nearest' }); }
+    };
+    boutonThemes.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (panneauThemes.hidden) { ouvrirThemes(); } else { fermerThemes(); }
+    });
+    document.addEventListener('click', function (ev) {
+      if (!panneauThemes.hidden && !panneauThemes.contains(ev.target)) { fermerThemes(); }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !panneauThemes.hidden) { fermerThemes(); boutonThemes.focus(); }
+    });
+    panneauThemes.addEventListener('click', function (ev) {
+      var opt = ev.target.closest && ev.target.closest('.etu-theme-opt');
+      if (!opt) { return; }
+      var id = opt.getAttribute('data-theme-id');
+      var appliquer = function () {
+        corps.setAttribute('data-etu-theme', id);
+        panneauThemes.querySelectorAll('.etu-theme-opt').forEach(function (o) {
+          var oui = o === opt;
+          o.classList.toggle('actif', oui);
+          o.setAttribute('aria-checked', oui ? 'true' : 'false');
+        });
+      };
+      try { document.cookie = 'etu_theme=' + encodeURIComponent(id) + '; path=/; max-age=31536000; SameSite=Lax'; } catch (e) { /* cookies bloqués : le thème reste appliqué jusqu'au rechargement */ }
+      if (document.startViewTransition && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        document.startViewTransition(appliquer);
+      } else {
+        appliquer();
+      }
+    });
+  }
+
 })();
 
 // Quand on change d'onglet, le glissement du contenu remplace le fondu général de la page.

@@ -5,6 +5,9 @@ $user = currentUser();
 // Thème « glace » de l'espace étudiant (M4) : chargé seulement pour le rôle étudiant,
 // les autres rôles gardent l'apparence commune.
 $themeEtudiant = $user && $user['role'] === 'etudiant';
+if ($themeEtudiant) {
+    require_once __DIR__ . '/etu_themes.php';   // liste des thèmes de couleur + thème choisi (cookie)
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -19,7 +22,7 @@ $themeEtudiant = $user && $user['role'] === 'etudiant';
   <link href="<?= e(BASE_URL) ?>/assets/css/etudiant.css" rel="stylesheet">
   <?php endif; ?>
 </head>
-<body<?= $themeEtudiant ? ' class="theme-etu" data-bs-theme="dark"' : '' ?>>
+<body<?= $themeEtudiant ? ' class="theme-etu" data-bs-theme="dark" data-etu-theme="' . e(etuThemeCourant()) . '"' : '' ?>>
 <?php if ($themeEtudiant): ?>
   <?php
   // Barre latérale + barre du haut de l'espace étudiant (M4).

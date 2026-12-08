@@ -25,6 +25,7 @@ function etuIcone(string $nom): string
         'stage'         => '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
         'profil'        => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         'cv'            => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
+        'palette' => '<circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2H17a5 5 0 0 0 5-5c0-4.9-4.5-8.4-10-8.4z"/>',
         'notifications' => '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
         'messages'      => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
         'sortie'        => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
@@ -106,6 +107,26 @@ $etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
   </form>
   <span class="etu-fil"><strong><?= e($pageTitle) ?></strong></span>
   <div class="etu-topbar-actions">
+    <!-- Sélecteur de thème : l'icône ouvre une liste verticale ; le choix s'applique tout de suite (etudiant.js) -->
+    <div class="etu-themes" id="etu-themes">
+      <button type="button" class="etu-rond etu-themes-bouton" id="etu-themes-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="etu-themes-liste" title="Changer de thème">
+        <?= etuIcone('palette') ?>
+      </button>
+      <div class="etu-themes-panneau" id="etu-themes-liste" role="menu" aria-label="Thèmes de couleur" hidden>
+        <div class="etu-themes-entete"><strong>Thèmes</strong><span><?= count(ETU_THEMES) ?> ambiances</span></div>
+        <ul class="etu-themes-liste">
+          <?php $themeActif = etuThemeCourant(); foreach (ETU_THEMES as $tid => [$tnom, $tdesc]): ?>
+            <li>
+              <button type="button" role="menuitemradio" aria-checked="<?= $tid === $themeActif ? 'true' : 'false' ?>" class="etu-theme-opt<?= $tid === $themeActif ? ' actif' : '' ?>" data-theme-id="<?= e($tid) ?>">
+                <span class="etu-theme-pastilles" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="etu-theme-texte"><strong><?= e($tnom) ?></strong><small><?= e($tdesc) ?></small></span>
+                <svg class="etu-theme-coche" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              </button>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    </div>
     <a class="etu-rond" href="<?= e(BASE_URL) ?>/notifications.php" title="Notifications">
       <?= etuIcone('notifications') ?>
       <?php if ($etuNbNotifs > 0): ?><span class="etu-point-rouge" aria-label="<?= (int)$etuNbNotifs ?> non lues"></span><?php endif; ?>
