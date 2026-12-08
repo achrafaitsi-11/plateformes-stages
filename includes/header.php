@@ -19,7 +19,7 @@ $themeEtudiant = $user && $user['role'] === 'etudiant';
   <link href="<?= e(BASE_URL) ?>/assets/css/etudiant.css" rel="stylesheet">
   <?php endif; ?>
 </head>
-<body<?= $themeEtudiant ? ' class="theme-etu"' : '' ?>>
+<body<?= $themeEtudiant ? ' class="theme-etu" data-bs-theme="dark"' : '' ?>>
 <?php if ($themeEtudiant): ?>
   <?php
   // Barre latérale + barre du haut de l'espace étudiant (M4).

@@ -171,3 +171,51 @@ function etuSvgDonut(array $parts, string $legendeCentre): string
     return $svg . '<text x="70" y="74" text-anchor="middle" class="etu-anneau-chiffre">' . $total . '</text>'
          . '<text x="70" y="92" text-anchor="middle" class="etu-anneau-legende">' . e($legendeCentre) . '</text></svg>';
 }
+
+/**
+ * Histogramme en HTML/CSS (et non en SVG) : il remplit exactement la carte, quelle que soit sa taille,
+ * sans déformer les textes. Les barres les plus hautes et la dernière sont mises en valeur.
+ * @param string[] $etiquettes  dates sous les barres (ex. « 07/12 »)
+ * @param int[]    $valeurs
+ */
+function etuHtmlBarres(array $etiquettes, array $valeurs, string $unite): string
+{
+    $valeurs = array_values(array_map('intval', $valeurs));
+    $n = count($valeurs);
+    if ($n === 0) {
+        return '';
+    }
+    $max = max(max($valeurs), 1);
+    $max = $max <= 4 ? 4 : (int)(ceil($max / 4) * 4);   // graduation « ronde », divisible par 4
+    $maxReel = max($valeurs);
+
+    $html = '<div class="etu-histo" role="img" aria-label="Histogramme sur ' . $n . ' périodes">'
+          . '<div class="etu-histo-axe">';
+    for ($k = 0; $k <= 4; $k++) {
+        $html .= '<span>' . (int)round($max * (4 - $k) / 4) . '</span>';
+    }
+    $html .= '</div><div class="etu-histo-barres">';
+    foreach ($valeurs as $i => $v) {
+        $classe = 'etu-barre' . ($v === $maxReel && $v > 0 ? ' etu-barre-max' : '') . ($i === $n - 1 ? ' etu-barre-dernier' : '');
+        $html .= sprintf(
+            '<div class="%s" style="--h:%.1f%%;--i:%d" title="%s : %d %s"><span class="etu-barre-valeur">%d</span></div>',
+            $classe, 100 * $v / $max, $i, e($etiquettes[$i] ?? ''), $v, e($unite), $v
+        );
+    }
+    $html .= '</div><div class="etu-histo-dates">';
+    foreach ($etiquettes as $lib) {
+        $html .= '<span>' . e($lib) . '</span>';
+    }
+    return $html . '</div></div>';
+}
+
+/** Demi-jauge (arc de 180°) avec le pourcentage au centre : petite carte « taux de réponse ». */
+function etuSvgJauge(int $pourcent): string
+{
+    $pourcent = max(0, min(100, $pourcent));
+    $long = M_PI * 44;                                   // longueur du demi-cercle de rayon 44
+    return '<svg class="etu-jauge" viewBox="0 0 100 58" role="img" aria-label="' . $pourcent . ' %">'
+         . '<path class="etu-jauge-fond" d="M6 52 A44 44 0 0 1 94 52" pathLength="100"/>'
+         . sprintf('<path class="etu-jauge-valeur" d="M6 52 A44 44 0 0 1 94 52" pathLength="100" stroke-dasharray="%d 100"/>', $pourcent)
+         . '<text x="50" y="50" text-anchor="middle" class="etu-jauge-chiffre">' . $pourcent . '%</text></svg>';
+}

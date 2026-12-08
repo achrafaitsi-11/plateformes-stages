@@ -124,6 +124,7 @@ function menuPourRole(string $role): array
     $tous = [
         'etudiant' => [
             ['Tableau de bord', '/etudiant/index.php'],
+            ['Statistiques', '/etudiant/statistiques.php'],
             ['Offres', '/offres.php'],
             ['Mes candidatures', '/etudiant/candidatures.php'],
             ['Favoris', '/etudiant/favoris.php'],

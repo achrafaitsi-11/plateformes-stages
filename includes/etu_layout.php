@@ -28,6 +28,8 @@ function etuIcone(string $nom): string
         'notifications' => '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
         'messages'      => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
         'sortie'        => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+        'stats'         => '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+        'fleche'        => '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
         'recherche'     => '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
         'page'          => '<circle cx="12" cy="12" r="9"/>',
     ];
@@ -39,7 +41,7 @@ function etuIcone(string $nom): string
 function etuIconePourChemin(string $chemin): string
 {
     $correspondances = [
-        'index.php' => 'accueil', 'offres.php' => 'offres', 'candidatures.php' => 'candidatures',
+        'index.php' => 'accueil', 'statistiques.php' => 'stats', 'offres.php' => 'offres', 'candidatures.php' => 'candidatures',
         'favoris.php' => 'favoris', 'mon_stage.php' => 'stage', 'profil.php' => 'profil', 'cv.php' => 'cv',
     ];
     return $correspondances[basename($chemin)] ?? 'page';
@@ -57,69 +59,63 @@ $etuInitiales = mb_strtoupper(mb_substr((string)$etuIdentite['prenom'], 0, 1) . 
 $etuNbNotifs  = nombreNotificationsNonLues((int)$user['id']);
 $etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
 ?>
-<!-- ===================== Barre latérale (s'ouvre au survol) ===================== -->
+<!-- ===================== Barre latérale flottante (isolée, s'ouvre au survol) ===================== -->
 <aside class="etu-sidebar" aria-label="Menu de l'espace étudiant">
-  <a class="etu-logo" href="<?= e(BASE_URL) ?>/etudiant/index.php">
-    <span class="etu-logo-marque" aria-hidden="true">S</span>
-    <span class="etu-libelle"><strong>Stages</strong><small>Espace étudiant</small></span>
-  </a>
-
   <nav class="etu-sidebar-nav">
-    <p class="etu-section etu-libelle">Navigation</p>
     <?php foreach (menuPourRole('etudiant') as [$libelle, $chemin]): ?>
-      <a class="etu-lien" href="<?= e(BASE_URL . $chemin) ?>">
+      <a class="etu-lien" href="<?= e(BASE_URL . $chemin) ?>" title="<?= e($libelle) ?>">
         <?= etuIcone(etuIconePourChemin($chemin)) ?>
         <span class="etu-libelle"><?= e($libelle) ?></span>
       </a>
     <?php endforeach; ?>
 
-    <p class="etu-section etu-libelle">Échanges</p>
-    <a class="etu-lien" href="<?= e(BASE_URL) ?>/notifications.php">
+    <span class="etu-separateur" aria-hidden="true"></span>
+
+    <a class="etu-lien" href="<?= e(BASE_URL) ?>/notifications.php" title="Notifications">
       <?= etuIcone('notifications') ?>
       <span class="etu-libelle">Notifications</span>
       <?php if ($etuNbNotifs > 0): ?><span class="etu-pastille"><?= $etuNbNotifs > 99 ? '99+' : (int)$etuNbNotifs ?></span><?php endif; ?>
     </a>
-    <a class="etu-lien" href="<?= e(BASE_URL) ?>/messages.php">
+    <a class="etu-lien" href="<?= e(BASE_URL) ?>/messages.php" title="Messages">
       <?= etuIcone('messages') ?>
       <span class="etu-libelle">Messages</span>
       <?php if ($etuNbMsgs > 0): ?><span class="etu-pastille"><?= $etuNbMsgs > 99 ? '99+' : (int)$etuNbMsgs ?></span><?php endif; ?>
     </a>
-  </nav>
 
-  <div class="etu-sidebar-pied">
-    <div class="etu-moi">
-      <span class="etu-avatar" aria-hidden="true"><?= e($etuInitiales) ?></span>
-      <span class="etu-libelle">
-        <strong><?= e(trim($etuIdentite['prenom'] . ' ' . $etuIdentite['nom'])) ?: 'Étudiant' ?></strong>
-        <small><?= e($user['email']) ?></small>
-      </span>
-    </div>
+    <span class="etu-separateur" aria-hidden="true"></span>
+
     <form method="post" action="<?= e(BASE_URL) ?>/logout.php">
       <?= csrf_field() ?>
-      <button class="etu-lien etu-deconnexion" type="submit">
+      <button class="etu-lien etu-deconnexion" type="submit" title="Déconnexion">
         <?= etuIcone('sortie') ?><span class="etu-libelle">Déconnexion</span>
       </button>
     </form>
-  </div>
+  </nav>
 </aside>
 
-<!-- ===================== Barre du haut ===================== -->
+<!-- ===================== Barre du haut : marque + recherche en pilules, compte à droite ===================== -->
 <header class="etu-topbar">
-  <div class="etu-fil">
-    <span>Espace étudiant</span>
-    <span aria-hidden="true">/</span>
-    <strong><?= e($pageTitle) ?></strong>
-  </div>
+  <a class="etu-marque" href="<?= e(BASE_URL) ?>/etudiant/index.php">
+    <span class="etu-logo-marque" aria-hidden="true">S</span>
+    <strong>Stages</strong>
+  </a>
   <!-- Recherche rapide : envoie vers la recherche d'offres (paramètre q de offres.php) -->
   <form class="etu-recherche" method="get" action="<?= e(BASE_URL) ?>/offres.php" role="search">
     <?= etuIcone('recherche') ?>
-    <input type="search" name="q" placeholder="Rechercher une offre, une entreprise…" maxlength="100" aria-label="Rechercher une offre">
+    <input type="search" name="q" placeholder="Rechercher une offre, une entreprise, une compétence…" maxlength="100" aria-label="Rechercher une offre">
   </form>
+  <span class="etu-fil"><strong><?= e($pageTitle) ?></strong></span>
   <div class="etu-topbar-actions">
     <a class="etu-rond" href="<?= e(BASE_URL) ?>/notifications.php" title="Notifications">
       <?= etuIcone('notifications') ?>
       <?php if ($etuNbNotifs > 0): ?><span class="etu-point-rouge" aria-label="<?= (int)$etuNbNotifs ?> non lues"></span><?php endif; ?>
     </a>
-    <a class="etu-avatar" href="<?= e(BASE_URL) ?>/etudiant/profil.php" title="Mon profil"><?= e($etuInitiales) ?></a>
+    <a class="etu-profil-pilule" href="<?= e(BASE_URL) ?>/etudiant/profil.php" title="Mon profil">
+      <span class="etu-avatar" aria-hidden="true"><?= e($etuInitiales) ?></span>
+      <span class="etu-profil-nom">
+        <strong><?= e(trim($etuIdentite['prenom'] . ' ' . $etuIdentite['nom'])) ?: 'Étudiant' ?></strong>
+        <small>Étudiant</small>
+      </span>
+    </a>
   </div>
 </header>

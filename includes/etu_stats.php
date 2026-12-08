@@ -301,3 +301,65 @@ function etuIlYa(string $dateHeure): string
     $j = intdiv($s, 86400);
     return $j === 1 ? 'hier' : ($j < 30 ? "il y a $j jours" : 'le ' . date('d/m/Y', strtotime($dateHeure)));
 }
+
+
+/**
+ * Candidatures envoyées par jour (14 derniers jours, aujourd'hui compris).
+ * @return array{etiquettes: string[], valeurs: int[]}
+ */
+function etuStatActiviteJours(PDO $pdo, int $etudiantId, int $nbJours = 14): array
+{
+    $jours = [];
+    for ($i = $nbJours - 1; $i >= 0; $i--) {
+        $jours[] = date('Y-m-d', strtotime("-$i day"));
+    }
+    $q = $pdo->prepare(
+        'SELECT DATE(created_at) AS jour, COUNT(*) AS n FROM candidatures
+         WHERE etudiant_id = ? AND created_at >= ? GROUP BY jour'
+    );
+    $q->execute([$etudiantId, $jours[0]]);
+    $parJour = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+    return [
+        'etiquettes' => array_map(fn($j) => date('d/m', strtotime($j)), $jours),
+        'valeurs'    => array_map(fn($j) => (int)($parJour[$j] ?? 0), $jours),
+    ];
+}
+
+/** Réponses des entreprises reçues ces 7 derniers jours (changements de statut autres qu'envoi / retrait). */
+function etuStatReponsesSemaine(PDO $pdo, int $etudiantId): int
+{
+    $q = $pdo->prepare(
+        "SELECT COUNT(*) FROM historique_candidature h JOIN candidatures c ON c.id = h.candidature_id
+         WHERE c.etudiant_id = ? AND h.date >= NOW() - INTERVAL 7 DAY
+           AND h.nouveau_statut NOT IN ('envoyee', 'retiree')"
+    );
+    $q->execute([$etudiantId]);
+    return (int)$q->fetchColumn();
+}
+
+/**
+ * Derniers messages reçus (expéditeur = entreprise de l'offre quand le message vient d'une candidature).
+ * @return array<int, array{nom: string, texte: string, lu: bool, quand: string}>
+ */
+function etuStatMessagesRecents(PDO $pdo, int $userId, int $limite = 3): array
+{
+    $q = $pdo->prepare(
+        "SELECT m.contenu, m.lu, m.created_at, en.raison_sociale
+         FROM messages m
+         LEFT JOIN candidatures c ON c.id = m.candidature_id
+         LEFT JOIN offres o ON o.id = c.offre_id
+         LEFT JOIN entreprises en ON en.id = o.entreprise_id
+         WHERE m.destinataire_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT " . (int)$limite
+    );
+    $q->execute([$userId]);
+    $res = [];
+    foreach ($q->fetchAll() as $m) {
+        $res[] = [
+            'nom'   => (string)($m['raison_sociale'] ?: 'Équipe stages'),
+            'texte' => mb_strimwidth(trim(preg_replace('/\s+/', ' ', (string)$m['contenu'])), 0, 70, '…'),
+            'lu'    => (bool)$m['lu'],
+            'quand' => (string)$m['created_at'],
+        ];
+    }
+    return $res;
+}

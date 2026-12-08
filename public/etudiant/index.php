@@ -1,10 +1,11 @@
 <?php
 /**
- * Tableau de bord étudiant (cahier des charges §6.1).
- * Vue d'ensemble et indicateurs : activité, entonnoir des candidatures, taux de réponse,
- * compétences demandées par le marché, offres par affinité, échéances, activité récente.
- * Aussi : acceptations à confirmer, prochain entretien et stage en cours.
- * Page en lecture seule : aucune action POST ici, les actions se font dans les pages dédiées.
+ * Tableau de bord étudiant (cahier des charges §6.1) : tient sur un seul écran, sans défilement.
+ *   - zone d'accueil avec pastilles flottantes (offres ouvertes, entretien, favoris…)
+ *   - mix des candidatures (anneau) et histogramme d'activité (jours / semaines)
+ *   - colonne de droite : vue d'ensemble (4 chiffres), récapitulatif de la semaine, messages récents
+ * Le détail (entonnoir, marché, compétences, échéances) est dans statistiques.php.
+ * Page en lecture seule : aucune action POST ici.
  */
 require __DIR__ . '/../../includes/bootstrap.php';
 require_once __DIR__ . '/../../includes/etu_helpers.php';
@@ -57,6 +58,9 @@ $stage = $q->fetch() ?: null;
 
 // ---- Statistiques et indicateurs (includes/etu_stats.php) ----
 $activite    = etuStatActivite($pdo, $etudiantId);            // candidatures par semaine
+$activiteJ   = etuStatActiviteJours($pdo, $etudiantId);       // candidatures par jour (14 j)
+$reponsesSem = etuStatReponsesSemaine($pdo, $etudiantId);
+$messages    = etuStatMessagesRecents($pdo, (int)$user['id'], 4);
 $entonnoir   = etuStatEntonnoir($pdo, $etudiantId);           // étapes atteintes + taux
 $delai       = etuStatDelaiReponse($pdo, $etudiantId);        // jours avant 1re réponse
 $marche      = etuStatMarche($pdo);                           // offres ouvertes
@@ -70,6 +74,21 @@ $joursEntretien = $entretien ? max(0, (int)ceil((strtotime((string)$entretien['d
 
 $nbNotifs = nombreNotificationsNonLues((int)$user['id']);
 
+// Nombre de favoris (pastille flottante)
+$q = $pdo->prepare('SELECT COUNT(*) FROM favoris WHERE etudiant_id = ?');
+$q->execute([$etudiantId]);
+$nbFavoris = (int)$q->fetchColumn();
+
+// Mix des candidatures : trois familles pour l'anneau
+$g = fn(array $cles) => array_sum(array_map(fn($k) => (int)($parStatut[$k] ?? 0), $cles));
+$mix = [
+    ['En attente', $g(['envoyee', 'en_cours_examen']),                                      'glacier'],
+    ['Retenues',   $g(['preselectionnee', 'entretien_planifie', 'acceptee', 'confirmee']), 'accent'],
+    ['Closes',     $g(['refusee', 'retiree']),                                              'sombre'],
+];
+$totalMix = array_sum(array_map(fn($p) => $p[1], $mix));
+$nbEntretiens = (int)($parStatut['entretien_planifie'] ?? 0);
+
 $pageTitle = 'Tableau de bord';
 require __DIR__ . '/../../includes/header.php';
 
@@ -81,281 +100,153 @@ $aujourdhui = $jours[(int)date('w')] . ' ' . (int)date('j') . ' ' . $mois[(int)d
 $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distance' => 'À distance'];
 ?>
 
-<?php foreach ($aConfirmer as $c): ?>
-  <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Bonne nouvelle :</strong> <?= e($c['raison_sociale']) ?> a accepté ta candidature « <?= e($c['titre']) ?> ». Confirme ou décline la proposition.</span>
-    <a class="btn btn-sm btn-success" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=acceptee">Répondre</a>
-  </div>
-<?php endforeach; ?>
+<div class="etu-dash">
 
-<!-- ============ Ligne 1 : bandeau d'accueil + activité | profil ============ -->
-<div class="row g-4 mb-4">
-  <div class="col-xxl-8">
-    <section class="etu-hero h-100">
-      <div class="row g-4 align-items-center">
-        <div class="col-lg-5">
-          <p class="etu-surtitre">Espace étudiant · <?= e($aujourdhui) ?></p>
-          <h1 class="etu-titre">Bonjour <span class="etu-accent"><?= e($etu['prenom']) ?></span></h1>
-          <p class="etu-soustitre">Ta recherche de stage, en un coup d'œil.</p>
-          <div class="d-flex gap-2 flex-wrap">
-            <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/offres.php">Explorer les offres</a>
-            <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php">Mes candidatures</a>
-          </div>
-        </div>
-        <div class="col-lg-7">
-          <div class="etu-carte-titre">
-            <h2>Mon activité</h2>
-            <span class="etu-etiquette">12 dernières semaines</span>
-          </div>
-          <?= etuSvgAires($activite['etiquettes'], $activite['valeurs'], 'candidature(s) envoyée(s)') ?>
-          <p class="etu-note mb-0"><strong><?= (int)$activite['semaine'] ?></strong> candidature<?= $activite['semaine'] > 1 ? 's' : '' ?> envoyée<?= $activite['semaine'] > 1 ? 's' : '' ?> ces 7 derniers jours.</p>
-        </div>
+  <!-- ===== Zone d'accueil : texte à gauche, pastilles flottantes à droite ===== -->
+  <section class="etu-scene" aria-label="Accueil">
+    <span class="etu-scene-mot" aria-hidden="true">STAGES</span>
+    <div class="etu-scene-texte">
+      <p class="etu-surtitre">Espace étudiant · <?= e($aujourdhui) ?></p>
+      <h1 class="etu-titre">Bonjour <span class="etu-accent"><?= e($etu['prenom']) ?></span></h1>
+      <p class="etu-soustitre">Ta recherche de stage, en un coup d'œil.</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/offres.php">Explorer les offres</a>
+        <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/etudiant/statistiques.php">Mes statistiques</a>
       </div>
-    </section>
-  </div>
+    </div>
 
-  <div class="col-xxl-4">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre">
-        <h2>Force de mon profil</h2>
-        <a class="etu-etiquette" href="<?= e(BASE_URL) ?>/etudiant/profil.php">Modifier</a>
-      </div>
-      <div class="d-flex align-items-center gap-4 flex-wrap">
-        <?= etuSvgAnneau((int)$completude['pourcent'], 'complété') ?>
-        <div class="flex-grow-1">
-          <?php if ($completude['manquants']): ?>
-            <p class="small text-muted mb-2">Pour être plus visible des entreprises :</p>
-            <ul class="etu-a-faire">
-              <?php foreach (array_slice($completude['manquants'], 0, 3) as [$libelle, $lien]): ?>
-                <li><a href="<?= e(BASE_URL . $lien) ?>"><?= e($libelle) ?></a></li>
-              <?php endforeach; ?>
-            </ul>
-          <?php else: ?>
-            <p class="mb-0">Profil complet, bravo ! Les entreprises voient toutes tes informations.</p>
-          <?php endif; ?>
-        </div>
-      </div>
-    </section>
-  </div>
-</div>
+    <!-- Pastilles flottantes : chaque pastille dérive doucement, comme les repères de la carte -->
+    <a class="etu-pin" style="--x:58%;--y:16%;--d:0s" href="<?= e(BASE_URL) ?>/offres.php">
+      <i></i>Offres ouvertes <b><?= (int)$marche['total'] ?></b>
+    </a>
+    <a class="etu-pin etu-pin-clair" style="--x:76%;--y:38%;--d:-2s" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php">
+      <i></i><?php if ($joursEntretien !== null): ?>Entretien <b>J-<?= (int)$joursEntretien ?></b><?php else: ?>Aucun entretien prévu<?php endif; ?>
+    </a>
+    <a class="etu-pin" style="--x:50%;--y:58%;--d:-4s" href="<?= e(BASE_URL) ?>/etudiant/favoris.php">
+      <i></i>Favoris <b><?= (int)$nbFavoris ?></b>
+    </a>
+    <a class="etu-pin etu-pin-clair" style="--x:70%;--y:76%;--d:-6s" href="<?= e(BASE_URL) ?>/offres.php?tri=recent">
+      <i></i><b>+<?= (int)$marche['nouvelles'] ?></b> nouvelles cette semaine
+    </a>
+    <?php foreach (array_slice($aConfirmer, 0, 1) as $c): ?>
+      <a class="etu-pin etu-pin-alerte" style="--x:6%;--y:80%;--d:-1s" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=acceptee">
+        <i></i><?= e($c['raison_sociale']) ?> a accepté ta candidature · <b>Répondre</b>
+      </a>
+    <?php endforeach; ?>
+  </section>
 
-<!-- ============ Ligne 2 : quatre indicateurs clés ============ -->
-<div class="row g-4 mb-4">
-  <div class="col-sm-6 col-xl-3">
-    <section class="card h-100 card-body etu-kpi">
-      <div class="etu-kpi-haut"><span class="etu-kpi-libelle">Candidatures</span><?= etuSvgSparkline(array_slice($activite['valeurs'], -8), 'glacier-deep') ?></div>
-      <div class="etu-kpi-valeur" data-count="<?= (int)$totalCandidatures ?>"><?= (int)$totalCandidatures ?></div>
-      <div class="etu-kpi-bas"><span class="etu-delta<?= $activite['semaine'] ? ' etu-delta-plus' : '' ?>">+<?= (int)$activite['semaine'] ?></span> cette semaine</div>
-    </section>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <section class="card h-100 card-body etu-kpi">
-      <div class="etu-kpi-haut"><span class="etu-kpi-libelle">Taux de réponse</span><span class="etu-kpi-icone"><?= etuIcone('messages') ?></span></div>
-      <div class="etu-kpi-valeur"><span data-count="<?= (int)$entonnoir['taux_reponse'] ?>"><?= (int)$entonnoir['taux_reponse'] ?></span><small>%</small></div>
-      <div class="etu-mini-barre"><span style="width: <?= (int)$entonnoir['taux_reponse'] ?>%"></span></div>
-      <div class="etu-kpi-bas"><?= $delai !== null ? 'Première réponse en ' . e(str_replace('.', ',', (string)$delai)) . ' j en moyenne' : 'Pas encore de réponse' ?></div>
-    </section>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <section class="card h-100 card-body etu-kpi">
-      <div class="etu-kpi-haut"><span class="etu-kpi-libelle">Présélections &amp; entretiens</span><span class="etu-kpi-icone"><?= etuIcone('stage') ?></span></div>
-      <div class="etu-kpi-valeur" data-count="<?= (int)$entonnoir['retenues'] ?>"><?= (int)$entonnoir['retenues'] ?></div>
-      <div class="etu-kpi-bas">
-        <?php if ($joursEntretien !== null): ?>
-          <span class="etu-delta etu-delta-rouge">J-<?= (int)$joursEntretien ?></span> prochain entretien
-        <?php else: ?>
-          <?= (int)$entonnoir['taux_entretien'] ?> % de mes candidatures retenues
-        <?php endif; ?>
-      </div>
-    </section>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <section class="card h-100 card-body etu-kpi">
-      <div class="etu-kpi-haut"><span class="etu-kpi-libelle">Offres pour moi</span><span class="etu-kpi-icone"><?= etuIcone('offres') ?></span></div>
-      <div class="etu-kpi-valeur" data-count="<?= (int)$pourMoi['pour_moi'] ?>"><?= (int)$pourMoi['pour_moi'] ?></div>
-      <div class="etu-kpi-bas">affinité ≥ 60 % · sur <?= (int)$marche['total'] ?> ouverte<?= $marche['total'] > 1 ? 's' : '' ?><?php if ($marche['nouvelles']): ?> · <span class="etu-delta etu-delta-plus">+<?= (int)$marche['nouvelles'] ?></span> nouvelles<?php endif; ?></div>
-    </section>
-  </div>
-</div>
-
-<!-- ============ Ligne 3 : entonnoir | compétences demandées ============ -->
-<div class="row g-4 mb-4">
-  <div class="col-xl-7">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre">
-        <h2>Parcours de mes candidatures</h2>
-        <span class="etu-etiquette">Taux de succès : <?= (int)$entonnoir['taux_succes'] ?> %</span>
-      </div>
-      <?php
-      // Chaque étape : libellé, nombre, couleur. La largeur est relative aux candidatures envoyées.
-      $etapes = [
-          ['Envoyées', $entonnoir['envoyees'], 'glacier-soft'],
-          ["Examinées par l'entreprise", $entonnoir['examinees'], 'glacier'],
-          ['Présélection ou entretien', $entonnoir['retenues'], 'glacier-deep'],
-          ['Acceptées', $entonnoir['acceptees'], 'rouge'],
-      ];
-      $base = max((int)$entonnoir['envoyees'], 1);
-      ?>
-      <?php if ($entonnoir['envoyees'] === 0): ?>
-        <p class="text-muted mb-0">Ton entonnoir se remplira dès ta première candidature.</p>
-      <?php else: ?>
-        <div class="etu-entonnoir">
-          <?php foreach ($etapes as $i => [$libelle, $n, $couleur]): $pct = (int)round(100 * $n / $base); ?>
-            <div class="etu-etape">
-              <div class="etu-etape-texte"><span><?= e($libelle) ?></span><strong><?= (int)$n ?> <small><?= $pct ?> %</small></strong></div>
-              <div class="etu-etape-piste"><span class="etu-c-<?= e($couleur) ?>" style="--w: <?= max($pct, 2) ?>%; --i: <?= $i ?>"></span></div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-        <div class="etu-statuts mt-3">
-          <?php foreach ($parStatut as $statut => $n): ?>
-            <a class="text-decoration-none" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=<?= e((string)$statut) ?>"><?= etuStatutBadge((string)$statut) ?> <span class="small text-muted"><?= (int)$n ?></span></a>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-    </section>
-  </div>
-
-  <div class="col-xl-5">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre">
-        <h2>Compétences demandées</h2>
-        <span class="etu-etiquette">Je couvre <?= (int)$compMarche['couverture'] ?> %</span>
-      </div>
-      <?php if (!$compMarche['top']): ?>
-        <p class="text-muted mb-0">Aucune compétence n'est encore associée aux offres ouvertes.</p>
-      <?php else: ?>
-        <ul class="etu-competences">
-          <?php foreach ($compMarche['top'] as $i => $c): $w = (int)round(100 * (int)$c['n'] / max((int)$compMarche['max'], 1)); ?>
-            <li class="<?= $c['possede'] ? 'etu-acquise' : 'etu-manquante' ?>">
-              <span class="etu-competence-nom"><?= e($c['nom']) ?></span>
-              <span class="etu-competence-piste"><span style="--w: <?= $w ?>%; --i: <?= $i ?>"></span></span>
-              <span class="etu-competence-n"><?= (int)$c['n'] ?> offre<?= $c['n'] > 1 ? 's' : '' ?></span>
-              <span class="etu-competence-etat"><?= $c['possede'] ? 'Acquise' : 'À acquérir' ?></span>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-        <a class="small" href="<?= e(BASE_URL) ?>/etudiant/competences.php">Mettre à jour mes compétences</a>
-      <?php endif; ?>
-    </section>
-  </div>
-</div>
-
-<!-- ============ Ligne 4 : offres qui me correspondent | marché ============ -->
-<div class="row g-4 mb-4">
-  <div class="col-xl-7">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre">
-        <h2>Offres qui me correspondent</h2>
-        <a class="etu-etiquette" href="<?= e(BASE_URL) ?>/offres.php">Toutes les offres</a>
-      </div>
-      <?php if (!$pourMoi['offres']): ?>
-        <p class="text-muted mb-0">Aucune nouvelle offre ouverte pour le moment : tu as déjà postulé partout !</p>
-      <?php else: ?>
-        <div class="etu-offres-liste">
-          <?php foreach ($pourMoi['offres'] as $o): ?>
-            <a class="etu-offre-ligne" href="<?= e(BASE_URL) ?>/etudiant/offre_detail.php?id=<?= (int)$o['id'] ?>">
-              <span class="etu-offre-logo" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string)$o['raison_sociale'], 0, 1))) ?></span>
-              <span class="etu-offre-infos">
-                <strong><?= e($o['titre']) ?></strong>
-                <small><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?> · <?= e($libellesModes[$o['mode']] ?? $o['mode']) ?><?= (int)$o['requis'] ? ' · ' . (int)$o['commun'] . '/' . (int)$o['requis'] . ' compétences' : '' ?></small>
-              </span>
-              <span class="etu-affinite" title="Affinité avec mon profil"><?= etuSvgAnneau((int)$o['affinite']) ?></span>
-            </a>
-          <?php endforeach; ?>
-        </div>
-        <p class="etu-note mt-2 mb-0">Affinité calculée d'après tes compétences et tes préférences de stage.</p>
-      <?php endif; ?>
-    </section>
-  </div>
-
-  <div class="col-xl-5">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre">
-        <h2>Le marché en chiffres</h2>
-        <span class="etu-etiquette"><?= (int)$marche['total'] ?> offre<?= $marche['total'] > 1 ? 's' : '' ?> ouverte<?= $marche['total'] > 1 ? 's' : '' ?></span>
-      </div>
-      <div class="d-flex align-items-center gap-4 flex-wrap">
-        <?= etuSvgDonut($marche['modes'], 'offres') ?>
+  <!-- ===== Rangée du bas : mix des candidatures + histogramme d'activité ===== -->
+  <div class="etu-bas">
+    <section class="etu-panneau etu-mix etu-vient-bas" style="--i:0">
+      <header class="etu-panneau-tete">
+        <div><h2>Mes candidatures</h2><p>Répartition par état</p></div>
+        <a class="etu-rond-mini" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php" title="Voir mes candidatures"><?= etuIcone('fleche') ?></a>
+      </header>
+      <div class="etu-mix-corps">
+        <?= etuSvgDonut($mix, 'au total') ?>
         <ul class="etu-legende">
-          <?php foreach ($marche['modes'] as [$libelle, $n, $couleur]): ?>
-            <li><span class="etu-puce etu-c-<?= e($couleur) ?>"></span><?= e($libelle) ?> <strong><?= (int)$n ?></strong></li>
-          <?php endforeach; ?>
-        </ul>
-      </div>
-      <div class="etu-chiffres mt-3">
-        <div><strong><?= (int)$marche['pct_remunere'] ?> %</strong><span>rémunérées</span></div>
-        <div><strong><?= $marche['montant_moyen'] !== null ? number_format($marche['montant_moyen'], 0, ',', ' ') . ' DH' : '—' ?></strong><span>gratification moy.</span></div>
-        <div><strong><?= $marche['duree_moyenne'] !== null ? (int)$marche['duree_moyenne'] . ' sem.' : '—' ?></strong><span>durée moyenne</span></div>
-      </div>
-      <?php if ($marche['villes']): ?>
-        <p class="etu-note mt-3 mb-0">Villes qui recrutent le plus :
-          <?php foreach ($marche['villes'] as $i => $v): ?><?= $i ? ', ' : ' ' ?><strong><?= e($v['ville']) ?></strong> (<?= (int)$v['n'] ?>)<?php endforeach; ?>
-        </p>
-      <?php endif; ?>
-    </section>
-  </div>
-</div>
-
-<!-- ============ Ligne 5 : échéances | activité récente | stage ============ -->
-<div class="row g-4">
-  <div class="col-lg-4">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre"><h2>Échéances à venir</h2><span class="etu-etiquette">30 jours</span></div>
-      <?php if (!$echeances): ?>
-        <p class="text-muted mb-0">Aucune date limite dans les 30 prochains jours.</p>
-      <?php else: ?>
-        <ul class="etu-echeances">
-          <?php foreach ($echeances as $o): $j = (int)$o['jours']; ?>
-            <li>
-              <span class="etu-compte<?= $j <= 7 ? ' etu-urgent' : '' ?>">J-<?= $j ?></span>
-              <a href="<?= e(BASE_URL) ?>/etudiant/offre_detail.php?id=<?= (int)$o['id'] ?>"><?= e($o['titre']) ?></a>
-              <small class="text-muted"><?= $o['favori'] ? '♥ favori' : '' ?><?= $o['postule'] ? ($o['favori'] ? ' · ' : '') . 'déjà postulé' : '' ?></small>
+          <?php foreach ($mix as [$lib, $val, $cl]): ?>
+            <li class="etu-leg-<?= e($cl) ?>">
+              <i></i><span><?= e($lib) ?></span>
+              <b><?= $totalMix ? (int)round(100 * $val / $totalMix) : 0 ?>%</b>
             </li>
           <?php endforeach; ?>
         </ul>
-      <?php endif; ?>
+      </div>
+    </section>
+
+    <section class="etu-panneau etu-activite etu-vient-bas" style="--i:1">
+      <input class="etu-bascule" type="radio" name="etu-periode" id="etu-p-sem" checked>
+      <input class="etu-bascule" type="radio" name="etu-periode" id="etu-p-jour">
+      <header class="etu-panneau-tete">
+        <div><h2>Activité</h2><p>Candidatures envoyées, par date</p></div>
+        <div class="etu-onglets" role="tablist" aria-label="Période">
+          <label for="etu-p-jour">14 jours</label>
+          <label for="etu-p-sem">12 semaines</label>
+        </div>
+      </header>
+      <div class="etu-histo-vue etu-vue-sem"><?= etuHtmlBarres($activite['etiquettes'], $activite['valeurs'], 'candidature(s)') ?></div>
+      <div class="etu-histo-vue etu-vue-jour"><?= etuHtmlBarres($activiteJ['etiquettes'], $activiteJ['valeurs'], 'candidature(s)') ?></div>
     </section>
   </div>
 
-  <div class="col-lg-4">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre"><h2>Activité récente</h2></div>
-      <?php if (!$recente): ?>
-        <p class="text-muted mb-0">Rien pour l'instant : commence par explorer les offres.</p>
-      <?php else: ?>
-        <ol class="etu-frise">
-          <?php foreach ($recente as $ev): ?>
-            <li class="etu-frise-<?= e($ev['genre']) ?>">
-              <span>
-                <?php if ($ev['genre'] === 'favori'): ?>Ajoutée aux favoris
-                <?php elseif ($ev['genre'] === 'envoi'): ?>Candidature envoyée
-                <?php else: ?>Statut : <?= etuStatutBadge((string)$ev['info']) ?><?php endif; ?>
-              </span>
-              <strong><?= e($ev['titre']) ?></strong>
-              <small><?= e(etuIlYa((string)$ev['quand'])) ?></small>
-            </li>
-          <?php endforeach; ?>
-        </ol>
-      <?php endif; ?>
-    </section>
-  </div>
+  <!-- ===== Colonne de droite : les panneaux arrivent par la droite et flottent ===== -->
+  <aside class="etu-droite" aria-label="Indicateurs">
 
-  <div class="col-lg-4">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre"><h2>Mon stage</h2></div>
-      <?php if ($stage): ?>
-        <div class="mb-1"><strong><?= e($stage['titre']) ?></strong></div>
-        <div class="mb-2"><?= etuStageBadge((string)$stage['statut']) ?></div>
-        <div class="small text-muted mb-2"><?= e($stage['raison_sociale']) ?> · du <?= e(etuDate($stage['date_debut'])) ?> au <?= e(etuDate($stage['date_fin'])) ?></div>
-        <a class="btn btn-sm btn-outline-secondary" href="<?= e(BASE_URL) ?>/etudiant/mon_stage.php">Ouvrir mon suivi</a>
-      <?php else: ?>
-        <p class="text-muted mb-0">Pas encore de stage. Il apparaît ici dès que tu confirmes une candidature acceptée.</p>
-      <?php endif; ?>
-      <?php if ($nbNotifs > 0): ?>
-        <a class="etu-rappel mt-3" href="<?= e(BASE_URL) ?>/notifications.php"><?= etuIcone('notifications') ?> <?= (int)$nbNotifs ?> notification<?= $nbNotifs > 1 ? 's' : '' ?> non lue<?= $nbNotifs > 1 ? 's' : '' ?></a>
-      <?php endif; ?>
+    <section class="etu-panneau etu-vient-droite" style="--i:0">
+      <header class="etu-panneau-tete">
+        <div><h2>Vue d'ensemble</h2></div>
+        <a class="etu-rond-mini" href="<?= e(BASE_URL) ?>/etudiant/statistiques.php" title="Toutes les statistiques"><?= etuIcone('fleche') ?></a>
+      </header>
+      <div class="etu-kpis">
+        <div class="etu-kpi">
+          <span class="etu-kpi-lib">Candidatures</span>
+          <strong data-count="<?= (int)$totalCandidatures ?>"><?= (int)$totalCandidatures ?></strong>
+          <em class="etu-chip"><?= $activite['semaine'] > 0 ? '+' . (int)$activite['semaine'] . ' cette sem.' : 'Aucune cette sem.' ?></em>
+        </div>
+        <div class="etu-kpi">
+          <span class="etu-kpi-lib">Entretiens</span>
+          <strong data-count="<?= (int)$nbEntretiens ?>"><?= (int)$nbEntretiens ?></strong>
+          <em class="etu-chip"><?= $joursEntretien !== null ? 'Prochain J-' . (int)$joursEntretien : 'À planifier' ?></em>
+        </div>
+        <div class="etu-kpi">
+          <span class="etu-kpi-lib">Offres ouvertes</span>
+          <strong data-count="<?= (int)$marche['total'] ?>"><?= (int)$marche['total'] ?></strong>
+          <em class="etu-chip">+<?= (int)$marche['nouvelles'] ?> nouvelles</em>
+        </div>
+        <div class="etu-kpi etu-kpi-jauge">
+          <span class="etu-kpi-lib">Taux de réponse</span>
+          <?= etuSvgJauge((int)$entonnoir['taux_reponse']) ?>
+          <em class="etu-chip"><?= $delai !== null ? 'Réponse en ' . e(str_replace('.', ',', (string)$delai)) . ' j' : 'Pas encore de réponse' ?></em>
+        </div>
+      </div>
     </section>
-  </div>
+
+    <section class="etu-panneau etu-vient-droite" style="--i:1">
+      <header class="etu-panneau-tete">
+        <div><h2>Récapitulatif de la semaine</h2>
+          <p><?php if ($entretien): ?>Entretien · <?= e($entretien['raison_sociale']) ?>, <?= e(date('d/m à H\hi', strtotime((string)$entretien['date_entretien']))) ?><?php else: ?>Aucun entretien planifié<?php endif; ?></p>
+        </div>
+        <a class="etu-rond-mini" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php" title="Mes candidatures"><?= etuIcone('fleche') ?></a>
+      </header>
+      <?php
+      // Trois lignes : valeur, objectif de la barre (10 segments), pourcentage affiché
+      $recap = [
+          ['Candidatures envoyées', (int)$activite['semaine'], 5,   (int)$activite['semaine'] . ' / 5'],
+          ['Réponses reçues',       $reponsesSem,              5,   (string)$reponsesSem],
+          ['Profil complété',       (int)$completude['pourcent'], 100, (int)$completude['pourcent'] . '%'],
+      ];
+      foreach ($recap as [$lib, $val, $obj, $aff]):
+          $remplis = (int)round(10 * min($val, $obj) / $obj);
+      ?>
+        <div class="etu-recap">
+          <div class="etu-recap-tete"><span><?= e($lib) ?></span><b><?= e($aff) ?></b></div>
+          <div class="etu-segments" aria-hidden="true">
+            <?php for ($k = 0; $k < 10; $k++): ?><i class="<?= $k < $remplis ? 'plein' : '' ?>" style="--k:<?= $k ?>"></i><?php endfor; ?>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    </section>
+
+    <section class="etu-panneau etu-vient-droite etu-messages" style="--i:2">
+      <header class="etu-panneau-tete">
+        <div><h2>Messages récents</h2></div>
+        <a class="etu-rond-mini" href="<?= e(BASE_URL) ?>/messages.php" title="Ouvrir la messagerie"><?= etuIcone('fleche') ?></a>
+      </header>
+      <?php if (!$messages): ?>
+        <p class="etu-vide">Aucun message pour le moment. Les réponses des entreprises apparaîtront ici.</p>
+      <?php endif; ?>
+      <?php foreach ($messages as $m):
+          $ini = mb_strtoupper(mb_substr($m['nom'], 0, 2)); ?>
+        <a class="etu-message <?= $m['lu'] ? '' : 'non-lu' ?>" href="<?= e(BASE_URL) ?>/messages.php">
+          <span class="etu-avatar-mini"><?= e($ini) ?></span>
+          <span class="etu-message-corps">
+            <strong><?= e($m['nom']) ?> <small><?= e(etuIlYa($m['quand'])) ?></small></strong>
+            <span><?= e($m['texte']) ?></span>
+          </span>
+        </a>
+      <?php endforeach; ?>
+    </section>
+  </aside>
 </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>
