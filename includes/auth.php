@@ -165,4 +165,154 @@ function userIdPourJetonReset(string $jeton): ?int
     return $id === false ? null : (int)$id;
 }
 
-// TODO M2 : inscription, vérification d'email.
+/** Retourne la valeur d'un paramètre applicatif (table `parametres`), ou $defaut s'il est absent. */
+function parametreValeur(string $cle, string $defaut = ''): string
+{
+    $stmt = getPdo()->prepare('SELECT valeur FROM parametres WHERE cle = ?');
+    $stmt->execute([$cle]);
+    $val = $stmt->fetchColumn();
+    return $val === false ? $defaut : (string)$val;
+}
+
+/** Extrait le domaine en minuscules d'une adresse email. */
+function domaineEmail(string $email): string
+{
+    $arobase = strrchr(mb_strtolower(trim($email)), '@');
+    return $arobase === false ? '' : substr($arobase, 1);
+}
+
+/** Vérifie si un email appartient à la liste blanche en base pour 'etudiant' ou 'pedago'. */
+function domaineAutorise(string $email, string $type): bool
+{
+    if (!in_array($type, ['etudiant', 'pedago'], true)) {
+        return false;
+    }
+    $domaine = domaineEmail($email);
+    if ($domaine === '') {
+        return false;
+    }
+    $pdo = getPdo();
+    $countStmt = $pdo->prepare('SELECT COUNT(*) FROM domaines_autorises WHERE type = ?');
+    $countStmt->execute([$type]);
+    if ((int)$countStmt->fetchColumn() > 0) {
+        $stmt = $pdo->prepare('SELECT 1 FROM domaines_autorises WHERE domaine = ? AND type = ?');
+        $stmt->execute([$domaine, $type]);
+        return (bool)$stmt->fetchColumn();
+    }
+    // Repli tant que les référentiels (domaines_autorises) ne sont pas encore importés en base.
+    $defauts = $type === 'etudiant' ? ['etu.ucd.ac.ma', 'ucd.ac.ma'] : ['ucd.ac.ma'];
+    return in_array($domaine, $defauts, true);
+}
+
+/** Vérifie si l'email d'une entreprise utilise un fournisseur gratuit interdit. */
+function domaineBlacklisteEntreprise(string $email): bool
+{
+    $domaine = domaineEmail($email);
+    if ($domaine === '') {
+        return true;
+    }
+    $stmt = getPdo()->prepare("SELECT 1 FROM domaines_autorises WHERE domaine = ? AND type = 'blacklist_entreprise'");
+    $stmt->execute([$domaine]);
+    if ($stmt->fetchColumn() !== false) {
+        return true;
+    }
+    $gratuits = [
+        'gmail.com', 'yahoo.com', 'yahoo.fr', 'hotmail.com', 'hotmail.fr',
+        'outlook.com', 'outlook.fr', 'live.com', 'live.fr', 'msn.com',
+        'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'gmx.com',
+        'aol.com', 'yandex.com', 'mail.com',
+    ];
+    return in_array($domaine, $gratuits, true);
+}
+
+/** Vérifie que le domaine de l'email professionnel correspond au domaine du site web. */
+function domaineCorrespondSite(string $email, string $siteWeb): bool
+{
+    $domaineEmail = domaineEmail($email);
+    $host = parse_url(trim($siteWeb), PHP_URL_HOST);
+    if ($domaineEmail === '' || !is_string($host) || $host === '') {
+        return false;
+    }
+    $host = mb_strtolower(preg_replace('/^www\./i', '', $host));
+    $domaineEmail = preg_replace('/^www\./i', '', $domaineEmail);
+    return $domaineEmail === $host || str_ends_with($domaineEmail, '.' . $host);
+}
+
+function emailExiste(string $email): bool
+{
+    $stmt = getPdo()->prepare('SELECT 1 FROM users WHERE email = ?');
+    $stmt->execute([mb_strtolower(trim($email))]);
+    return (bool)$stmt->fetchColumn();
+}
+
+function nomPropreValide(string $valeur): bool
+{
+    return $valeur !== '' && preg_match('/^[\p{L}\s\'-]{2,80}$/u', $valeur) === 1;
+}
+
+function cneValide(string $cne): bool
+{
+    return preg_match('/^[A-Za-z0-9]{6,20}$/', $cne) === 1;
+}
+
+function iceValide(string $ice): bool
+{
+    return preg_match('/^\d{15}$/', $ice) === 1;
+}
+
+function creerTokenVerification(): string
+{
+    return bin2hex(random_bytes(32));
+}
+
+function envoyerEmailVerification(string $email, string $token): void
+{
+    $lien = appUrl('/verifier_email.php?token=' . $token);
+    envoyerMail(
+        $email,
+        'Vérification de votre adresse email',
+        "Bonjour,\n\nMerci pour votre inscription sur la Plateforme de gestion des offres de stages.\n"
+        . "Veuillez confirmer votre adresse email en ouvrant le lien suivant :\n$lien\n\n"
+        . "Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message.",
+        $lien
+    );
+}
+
+/**
+ * Valide un jeton de vérification d'email et met à jour le statut du compte.
+ * Retourne ['ok' => bool, 'message' => string, 'role' => ?string, 'statut' => ?string].
+ */
+function verifierEmailParToken(string $token): array
+{
+    if (!preg_match('/^[0-9a-f]{64}$/', $token)) {
+        return ['ok' => false, 'message' => 'Lien de vérification invalide.', 'role' => null, 'statut' => null];
+    }
+
+    $pdo = getPdo();
+    $stmt = $pdo->prepare("SELECT id, role, statut FROM users WHERE token_verification = ?");
+    $stmt->execute([$token]);
+    $u = $stmt->fetch();
+
+    if (!$u || $u['statut'] !== 'non_verifie') {
+        return ['ok' => false, 'message' => 'Ce lien de vérification est invalide ou a déjà été utilisé.', 'role' => null, 'statut' => null];
+    }
+
+    $nouveauStatut = 'en_attente';
+    if ($u['role'] === 'etudiant' && parametreValeur('mode_validation_etudiant', 'souple') === 'souple') {
+        $nouveauStatut = 'actif';
+    }
+
+    $pdo->prepare('UPDATE users SET statut = ?, email_verifie_at = NOW(), token_verification = NULL WHERE id = ?')
+        ->execute([$nouveauStatut, $u['id']]);
+
+    journaliser('email_verifie', 'user_id=' . $u['id'] . ',role=' . $u['role'] . ',statut=' . $nouveauStatut);
+
+    if ($nouveauStatut === 'actif') {
+        notify((int)$u['id'], 'compte_valide', 'Votre adresse email est vérifiée. Votre compte est maintenant actif.', '/login.php');
+        $msg = 'Votre adresse email a été vérifiée. Votre compte est actif : vous pouvez maintenant vous connecter.';
+    } else {
+        $msg = 'Votre adresse email a été vérifiée. Votre compte est désormais en attente de validation par un administrateur.';
+    }
+
+    return ['ok' => true, 'message' => $msg, 'role' => $u['role'], 'statut' => $nouveauStatut];
+}

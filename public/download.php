@@ -82,5 +82,17 @@ if ($type === 'justificatif') {
     envoyerFichier('justificatifs', $e['justificatif'], 'justificatif-' . $id);
 }
 
+if ($type === 'certificat') {
+    $s = $pdo->prepare('SELECT certificat_scolarite, user_id FROM etudiants WHERE id = ?');
+    $s->execute([$id]);
+    $e = $s->fetch();
+    if (!$e) {
+        http_response_code(404);
+        exit('Fichier introuvable.');
+    }
+    ($user['role'] === 'admin' || (int)$e['user_id'] === (int)$user['id']) || refuser();
+    envoyerFichier('justificatifs', $e['certificat_scolarite'], 'certificat-' . $id . '.pdf');
+}
+
 http_response_code(404);
 exit('Type de fichier inconnu.');

@@ -142,8 +142,13 @@ function menuPourRole(string $role): array
         ],
         'admin' => [
             ['Tableau de bord', '/admin/index.php'],
+            ['Entreprises', '/admin/validation_entreprises.php'],
+            ['Étudiants', '/admin/validation_etudiants.php'],
             ['Utilisateurs', '/admin/utilisateurs.php'],
-            ['Entreprises', '/admin/entreprises.php'],
+            ['Pédagos', '/admin/pedagos.php'],
+            ['Domaines', '/admin/domaines.php'],
+            ['Paramètres', '/admin/parametres.php'],
+            ['Audit', '/admin/journal_audit.php'],
         ],
     ];
     $base = dirname(__DIR__) . '/public';
