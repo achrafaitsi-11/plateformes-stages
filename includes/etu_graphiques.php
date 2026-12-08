@@ -178,7 +178,7 @@ function etuSvgDonut(array $parts, string $legendeCentre): string
  * @param string[] $etiquettes  dates sous les barres (ex. « 07/12 »)
  * @param int[]    $valeurs
  */
-function etuHtmlBarres(array $etiquettes, array $valeurs, string $unite): string
+function etuHtmlBarres(array $etiquettes, array $valeurs, string $unite, int $pas = 1): string
 {
     $valeurs = array_values(array_map('intval', $valeurs));
     $n = count($valeurs);
@@ -203,8 +203,10 @@ function etuHtmlBarres(array $etiquettes, array $valeurs, string $unite): string
         );
     }
     $html .= '</div><div class="etu-histo-dates">';
-    foreach ($etiquettes as $lib) {
-        $html .= '<span>' . e($lib) . '</span>';
+    foreach ($etiquettes as $i => $lib) {
+        // $pas : une date sur $pas est affichée (la dernière l'est toujours), pour ne pas surcharger l'axe
+        $visible = (($n - 1 - $i) % $pas) === 0;
+        $html .= '<span' . ($visible ? '' : ' class="vide"') . '>' . ($visible ? e($lib) : '') . '</span>';
     }
     return $html . '</div></div>';
 }

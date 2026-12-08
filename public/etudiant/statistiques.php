@@ -71,6 +71,17 @@ $joursEntretien = $entretien ? max(0, (int)ceil((strtotime((string)$entretien['d
 
 $nbNotifs = nombreNotificationsNonLues((int)$user['id']);
 
+// Calendrier du mois (navigation ?mois=AAAA-MM) : on y marque aujourd'hui, l'entretien et les échéances d'offres
+$moisDemande = (string)($_GET['mois'] ?? '');
+$premier = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $moisDemande) ? strtotime($moisDemande . '-01') : strtotime(date('Y-m-01'));
+$marques = [];   // 'AAAA-MM-JJ' => [type, texte]
+foreach ($echeances as $ec) {
+    $marques[date('Y-m-d', strtotime('+' . (int)$ec['jours'] . ' day'))] = ['echeance', 'Date limite : ' . $ec['titre']];
+}
+if ($entretien) {
+    $marques[date('Y-m-d', strtotime((string)$entretien['date_entretien']))] = ['entretien', 'Entretien : ' . $entretien['raison_sociale']];
+}
+
 $pageTitle = 'Statistiques';
 require __DIR__ . '/../../includes/header.php';
 
@@ -89,13 +100,12 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
   </div>
 <?php endforeach; ?>
 
-<!-- ============ Ligne 1 : bandeau d'accueil + activité | profil ============ -->
+<!-- ============ Ligne 1 : bandeau d'accueil + activité | calendrier ============ -->
 <div class="row g-4 mb-4">
   <div class="col-xxl-8">
     <section class="etu-hero h-100">
       <div class="row g-4 align-items-center">
         <div class="col-lg-5">
-          <p class="etu-surtitre">Espace étudiant · <?= e($aujourdhui) ?></p>
           <h1 class="etu-titre">Mes <span class="etu-accent">statistiques</span></h1>
           <p class="etu-soustitre">Le détail de ta recherche de stage : entonnoir, marché, compétences, échéances.</p>
           <div class="d-flex gap-2 flex-wrap">
@@ -116,25 +126,34 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
   </div>
 
   <div class="col-xxl-4">
-    <section class="card h-100 card-body">
-      <div class="etu-carte-titre">
-        <h2>Force de mon profil</h2>
-        <a class="etu-etiquette" href="<?= e(BASE_URL) ?>/etudiant/profil.php">Modifier</a>
+    <section class="card h-100 card-body etu-calendrier">
+      <?php
+      $moisNoms = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+      $precedent = date('Y-m', strtotime('-1 month', $premier));
+      $suivant   = date('Y-m', strtotime('+1 month', $premier));
+      $decalage  = ((int)date('N', $premier)) - 1;            // lundi = 0
+      $nbJours   = (int)date('t', $premier);
+      $aujourd   = date('Y-m-d');
+      ?>
+      <div class="etu-cal-tete">
+        <a class="etu-rond-mini" href="?mois=<?= e($precedent) ?>" title="Mois précédent" aria-label="Mois précédent">&lsaquo;</a>
+        <div class="etu-cal-titre"><strong><?= e($moisNoms[(int)date('n', $premier)]) ?></strong> <span><?= e(date('Y', $premier)) ?></span></div>
+        <a class="etu-rond-mini" href="?mois=<?= e($suivant) ?>" title="Mois suivant" aria-label="Mois suivant">&rsaquo;</a>
       </div>
-      <div class="d-flex align-items-center gap-4 flex-wrap">
-        <?= etuSvgAnneau((int)$completude['pourcent'], 'complété') ?>
-        <div class="flex-grow-1">
-          <?php if ($completude['manquants']): ?>
-            <p class="small text-muted mb-2">Pour être plus visible des entreprises :</p>
-            <ul class="etu-a-faire">
-              <?php foreach (array_slice($completude['manquants'], 0, 3) as [$libelle, $lien]): ?>
-                <li><a href="<?= e(BASE_URL . $lien) ?>"><?= e($libelle) ?></a></li>
-              <?php endforeach; ?>
-            </ul>
-          <?php else: ?>
-            <p class="mb-0">Profil complet, bravo ! Les entreprises voient toutes tes informations.</p>
-          <?php endif; ?>
-        </div>
+      <div class="etu-cal-grille" role="grid">
+        <?php foreach (['L', 'M', 'M', 'J', 'V', 'S', 'D'] as $j): ?><span class="etu-cal-jour"><?= $j ?></span><?php endforeach; ?>
+        <?php for ($k = 0; $k < $decalage; $k++): ?><span></span><?php endfor; ?>
+        <?php for ($d = 1; $d <= $nbJours; $d++):
+          $date = date('Y-m-', $premier) . sprintf('%02d', $d);
+          $m = $marques[$date] ?? null;
+          $classes = 'etu-cal-case' . ($date === $aujourd ? ' aujourdhui' : '') . ($m ? ' marque-' . $m[0] : '') . (((int)date('N', strtotime($date))) >= 6 ? ' weekend' : ''); ?>
+          <span class="<?= $classes ?>"<?= $m ? ' title="' . e($m[1]) . '"' : '' ?>><?= $d ?></span>
+        <?php endfor; ?>
+      </div>
+      <div class="etu-cal-legende">
+        <span><i class="aujourdhui"></i>Aujourd'hui</span>
+        <span><i class="marque-entretien"></i>Entretien</span>
+        <span><i class="marque-echeance"></i>Date limite</span>
       </div>
     </section>
   </div>
@@ -210,7 +229,7 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
         </div>
         <div class="etu-statuts mt-3">
           <?php foreach ($parStatut as $statut => $n): ?>
-            <a class="text-decoration-none" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=<?= e((string)$statut) ?>"><?= etuStatutBadge((string)$statut) ?> <span class="small text-muted"><?= (int)$n ?></span></a>
+            <a class="text-decoration-none" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=<?= e((string)$statut) ?>"><?= etuStatutBadge((string)$statut, (int)$n) ?></a>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>
@@ -300,7 +319,32 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
 
 <!-- ============ Ligne 5 : échéances | activité récente | stage ============ -->
 <div class="row g-4">
-  <div class="col-lg-4">
+  <div class="col-md-6 col-xxl-3">
+    <section class="card h-100 card-body">
+      <div class="etu-carte-titre">
+        <h2>Force de mon profil</h2>
+        <a class="etu-etiquette" href="<?= e(BASE_URL) ?>/etudiant/profil.php">Modifier</a>
+      </div>
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        <?= etuSvgAnneau((int)$completude['pourcent'], 'complété') ?>
+        <div class="flex-grow-1">
+          <?php if ($completude['manquants']): ?>
+            <p class="small text-muted mb-2">Pour être plus visible des entreprises :</p>
+            <ul class="etu-a-faire">
+              <?php foreach (array_slice($completude['manquants'], 0, 3) as [$libelle, $lien]): ?>
+                <li><a href="<?= e(BASE_URL . $lien) ?>"><?= e($libelle) ?></a></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php else: ?>
+            <p class="mb-0">Profil complet, bravo ! Les entreprises voient toutes tes informations.</p>
+          <?php endif; ?>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Calendrier du mois -->
+  <div class="col-md-6 col-xxl-3">
     <section class="card h-100 card-body">
       <div class="etu-carte-titre"><h2>Échéances à venir</h2><span class="etu-etiquette">30 jours</span></div>
       <?php if (!$echeances): ?>
@@ -319,7 +363,7 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
     </section>
   </div>
 
-  <div class="col-lg-4">
+  <div class="col-md-6 col-xxl-3">
     <section class="card h-100 card-body">
       <div class="etu-carte-titre"><h2>Activité récente</h2></div>
       <?php if (!$recente): ?>
@@ -342,7 +386,7 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
     </section>
   </div>
 
-  <div class="col-lg-4">
+  <div class="col-md-6 col-xxl-3">
     <section class="card h-100 card-body">
       <div class="etu-carte-titre"><h2>Mon stage</h2></div>
       <?php if ($stage): ?>

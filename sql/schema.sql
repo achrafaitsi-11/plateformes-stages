@@ -257,6 +257,7 @@ CREATE TABLE certifications (
   intitule       VARCHAR(150) NOT NULL,
   organisme      VARCHAR(150) NULL,
   date_obtention DATE NULL,
+  fichier        VARCHAR(255) NULL,   -- justificatif PDF facultatif (storage/certifications/)
   PRIMARY KEY (id),
   KEY idx_certifications_etudiant (etudiant_id),
   CONSTRAINT fk_certifications_etudiant FOREIGN KEY (etudiant_id) REFERENCES etudiants (id) ON DELETE CASCADE

@@ -244,4 +244,101 @@
     // Retour arrière : la page revient du cache, on enlève le fondu.
     window.addEventListener('pageshow', function () { corps.classList.remove('etu-sortie'); });
   }
+
+  // ---------------------------------------------------------------------------
+  // 9. Onglets glissants : un cadre (pastille) suit l'onglet choisi, comme un interrupteur iPhone.
+  //    Au clic, le cadre glisse vers l'onglet, puis la page se charge ; sur la nouvelle page il est déjà en place.
+  // ---------------------------------------------------------------------------
+  var sansAnim = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function placerPastille(nav, pastille, lien) {
+    // Position réelle du lien dans la barre (offsetLeft n'est pas fiable : son parent est l'élément de liste)
+    var rn = nav.getBoundingClientRect(), rl = lien.getBoundingClientRect();
+    pastille.style.width = rl.width + 'px';
+    pastille.style.transform = 'translateX(' + (rl.left - rn.left - nav.clientLeft + nav.scrollLeft) + 'px)';
+  }
+
+  document.querySelectorAll('main .nav-tabs, main .nav-pills').forEach(function (nav) {
+    var actif = nav.querySelector('.nav-link.active');
+    if (!actif) { return; }
+    var pastille = document.createElement('span');
+    pastille.className = 'etu-seg-pill';
+    pastille.setAttribute('aria-hidden', 'true');
+    nav.insertBefore(pastille, nav.firstChild);
+
+    // Placement initial sans animation, puis animations activées
+    nav.classList.add('sans-anim');
+    placerPastille(nav, pastille, actif);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { nav.classList.remove('sans-anim'); }); });
+    if (document.fonts && document.fonts.ready) {   // la police change la largeur des onglets : on recale
+      document.fonts.ready.then(function () { nav.classList.add('sans-anim'); placerPastille(nav, pastille, actif); requestAnimationFrame(function () { nav.classList.remove('sans-anim'); }); });
+    }
+    window.addEventListener('resize', function () {
+      var a = nav.querySelector('.nav-link.active');
+      if (a) { nav.classList.add('sans-anim'); placerPastille(nav, pastille, a); requestAnimationFrame(function () { nav.classList.remove('sans-anim'); }); }
+    });
+
+    nav.addEventListener('click', function (ev) {
+      var lien = ev.target.closest && ev.target.closest('a.nav-link');
+      if (!lien || lien.classList.contains('active') || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || lien.target) {
+        return;
+      }
+      if (sansAnim) { return; }                     // mouvement réduit : navigation immédiate
+      ev.preventDefault();
+      nav.querySelectorAll('.nav-link').forEach(function (a) { a.classList.toggle('active', a === lien); });
+      placerPastille(nav, pastille, lien);
+      setTimeout(function () { location.href = lien.href; }, 380);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 10. Messagerie : défilement en bas, zone de saisie qui s'agrandit, Entrée pour envoyer, compteur
+  // ---------------------------------------------------------------------------
+  var fil = document.getElementById('etu-fil');
+  if (fil) { fil.scrollTop = fil.scrollHeight; }
+  var saisie = document.getElementById('etu-saisie');
+  if (saisie) {
+    var formMsg = document.getElementById('etu-form-msg');
+    var compteur = document.getElementById('etu-compteur');
+    var max = compteur ? parseInt(compteur.getAttribute('data-max'), 10) : 0;
+    var ajuster = function () {
+      saisie.style.height = 'auto';
+      saisie.style.height = Math.min(saisie.scrollHeight, 160) + 'px';
+      if (compteur && max) {
+        var n = saisie.value.length;
+        compteur.textContent = n + ' / ' + max;
+        compteur.classList.toggle('visible', n > max * 0.8);
+      }
+    };
+    saisie.addEventListener('input', ajuster);
+    saisie.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+        ev.preventDefault();
+        if (saisie.value.trim() !== '' && formMsg.requestSubmit) { formMsg.requestSubmit(); }
+      }
+    });
+    ajuster();
+    saisie.focus();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 11. Zone de dépôt de fichier : affiche le nom choisi, met en valeur le glisser-déposer
+  // ---------------------------------------------------------------------------
+  document.querySelectorAll('.etu-depot').forEach(function (zone) {
+    var champ = zone.querySelector('input[type="file"]');
+    var texte = zone.querySelector('small');
+    if (!champ || !texte) { return; }
+    ['dragenter', 'dragover'].forEach(function (n) { zone.addEventListener(n, function () { zone.classList.add('survol'); }); });
+    ['dragleave', 'drop'].forEach(function (n) { zone.addEventListener(n, function () { zone.classList.remove('survol'); }); });
+    champ.addEventListener('change', function () {
+      var f = champ.files && champ.files[0];
+      if (f) {
+        texte.textContent = f.name + ' · ' + (f.size / 1048576).toFixed(2).replace('.', ',') + ' Mo';
+        zone.classList.add('rempli');
+      } else {
+        texte.textContent = texte.getAttribute('data-vide');
+        zone.classList.remove('rempli');
+      }
+    });
+  });
 })();

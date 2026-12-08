@@ -4,6 +4,7 @@
  *   download.php?t=cv&id=12        CV : propriétaire, entreprise destinataire d'une candidature, pedago, admin
  *   download.php?t=logo&id=3       logo d'entreprise : public
  *   download.php?t=justificatif&id=3  justificatif entreprise : propriétaire ou admin
+ *   download.php?t=certification&id=5 justificatif PDF d'une certification : l'étudiant, pedago, admin (M4)
  * TODO M1/M6 : lettres, rapports, attestations (même schéma : vérifier le droit, puis servir).
  */
 require __DIR__ . '/../includes/bootstrap.php';
@@ -68,6 +69,20 @@ if ($type === 'cv') {
     }
     $ok || refuser();
     envoyerFichier('cv', $cv['fichier'], 'cv-' . $id . '.pdf');
+}
+
+if ($type === 'certification') {
+    $s = $pdo->prepare('SELECT fichier, etudiant_id FROM certifications WHERE id = ?');
+    $s->execute([$id]);
+    $ct = $s->fetch();
+    if (!$ct || !$ct['fichier']) {
+        http_response_code(404);
+        exit('Fichier introuvable.');
+    }
+    $ok = in_array($user['role'], ['admin', 'pedago'], true)
+        || ($user['role'] === 'etudiant' && currentProfileId('etudiants') === (int)$ct['etudiant_id']);
+    $ok || refuser();
+    envoyerFichier('certifications', $ct['fichier'], 'certification-' . $id . '.pdf');
 }
 
 if ($type === 'rapport') {

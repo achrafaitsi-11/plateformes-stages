@@ -58,7 +58,7 @@ $stage = $q->fetch() ?: null;
 
 // ---- Statistiques et indicateurs (includes/etu_stats.php) ----
 $activite    = etuStatActivite($pdo, $etudiantId);            // candidatures par semaine
-$activiteJ   = etuStatActiviteJours($pdo, $etudiantId);       // candidatures par jour (14 j)
+$activiteJ   = etuStatActiviteJours($pdo, $etudiantId, 28);   // candidatures par jour (4 semaines)
 $reponsesSem = etuStatReponsesSemaine($pdo, $etudiantId);
 $messages    = etuStatMessagesRecents($pdo, (int)$user['id'], 4);
 $entonnoir   = etuStatEntonnoir($pdo, $etudiantId);           // étapes atteintes + taux
@@ -156,17 +156,27 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
     </section>
 
     <section class="etu-panneau etu-activite etu-vient-bas" style="--i:1">
-      <input class="etu-bascule" type="radio" name="etu-periode" id="etu-p-sem" checked>
-      <input class="etu-bascule" type="radio" name="etu-periode" id="etu-p-jour">
+      <!-- Sélecteur 1 à 4 semaines : boutons radio (sans JavaScript). Le cadre et le graphique glissent vers le choix. -->
+      <?php foreach ([1, 2, 3, 4] as $nbSem): ?>
+        <input class="etu-bascule" type="radio" name="etu-periode" id="etu-s<?= $nbSem ?>" <?= $nbSem === 2 ? 'checked' : '' ?>>
+      <?php endforeach; ?>
       <header class="etu-panneau-tete">
-        <div><h2>Activité</h2><p>Candidatures envoyées, par date</p></div>
-        <div class="etu-onglets" role="tablist" aria-label="Période">
-          <label for="etu-p-jour">14 jours</label>
-          <label for="etu-p-sem">12 semaines</label>
+        <div><h2>Activité</h2><p>Candidatures envoyées, jour par jour</p></div>
+        <div class="etu-seg etu-seg-4" role="radiogroup" aria-label="Période affichée">
+          <span class="etu-seg-pill" aria-hidden="true"></span>
+          <?php foreach ([1, 2, 3, 4] as $nbSem): ?>
+            <label for="etu-s<?= $nbSem ?>"><?= $nbSem ?> sem</label>
+          <?php endforeach; ?>
         </div>
       </header>
-      <div class="etu-histo-vue etu-vue-sem"><?= etuHtmlBarres($activite['etiquettes'], $activite['valeurs'], 'candidature(s)') ?></div>
-      <div class="etu-histo-vue etu-vue-jour"><?= etuHtmlBarres($activiteJ['etiquettes'], $activiteJ['valeurs'], 'candidature(s)') ?></div>
+      <div class="etu-glisse">
+        <?php foreach ([1, 2, 3, 4] as $k => $nbSem):
+            $nbJ = 7 * $nbSem; ?>
+          <div class="etu-vue" style="--k:<?= $k ?>">
+            <?= etuHtmlBarres(array_slice($activiteJ['etiquettes'], -$nbJ), array_slice($activiteJ['valeurs'], -$nbJ), 'candidature(s)', $nbJ > 14 ? 3 : ($nbJ > 7 ? 2 : 1)) ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
     </section>
   </div>
 

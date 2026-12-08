@@ -31,6 +31,16 @@ function etuCompterLignes(PDO $pdo, string $table, int $etudiantId): int
     return (int)$q->fetchColumn();
 }
 
+/** La colonne certifications.fichier existe-t-elle ? (elle est ajoutée par sql/migrations/001_certifications_fichier.sql) */
+function etuCertifAColonneFichier(PDO $pdo): bool
+{
+    static $existe = null;
+    if ($existe === null) {
+        $existe = (bool)$pdo->query("SHOW COLUMNS FROM certifications LIKE 'fichier'")->fetch();
+    }
+    return $existe;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = postTexte('action', 30);
@@ -81,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'cert_ajouter':
             $intitule = postTexte('intitule', 150);
+            $fichierCert = null;   // nom du PDF stocké (facultatif)
             $date = etuDateOuNull(postTexte('date_obtention', 10));
             if ($intitule === '') {
                 $erreur = "L'intitulé de la certification est obligatoire.";
@@ -89,12 +100,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (etuCompterLignes($pdo, 'certifications', $etudiantId) >= ETU_MAX_LIGNES) {
                 $erreur = 'Limite atteinte pour les certifications.';
             } else {
-                $pdo->prepare('INSERT INTO certifications (etudiant_id, intitule, organisme, date_obtention) VALUES (?, ?, ?, ?)')
-                    ->execute([$etudiantId, $intitule, postTexte('organisme', 150) ?: null, $date]);
+                // PDF du justificatif : facultatif ; envoyé seulement si l'étudiant en a choisi un
+                // (et seulement si la colonne existe : voir sql/migrations/001_certifications_fichier.sql).
+                if (($_FILES['certif_pdf']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                    if (!etuCertifAColonneFichier($pdo)) {
+                        $erreur = "L'envoi de PDF n'est pas encore activé : exécute sql/migrations/001_certifications_fichier.sql.";
+                        break;
+                    }
+                    try {
+                        $fichierCert = uploadFichier($_FILES['certif_pdf'], 'certifications', ['application/pdf'], MAX_CV_BYTES);
+                    } catch (RuntimeException $ex) {
+                        $erreur = $ex->getMessage();
+                        break;
+                    }
+                }
+                try {
+                    if (etuCertifAColonneFichier($pdo)) {
+                        $pdo->prepare('INSERT INTO certifications (etudiant_id, intitule, organisme, date_obtention, fichier) VALUES (?, ?, ?, ?, ?)')
+                            ->execute([$etudiantId, $intitule, postTexte('organisme', 150) ?: null, $date, $fichierCert]);
+                    } else {
+                        $pdo->prepare('INSERT INTO certifications (etudiant_id, intitule, organisme, date_obtention) VALUES (?, ?, ?, ?)')
+                            ->execute([$etudiantId, $intitule, postTexte('organisme', 150) ?: null, $date]);
+                    }
+                } catch (PDOException $ex) {
+                    if ($fichierCert) { @unlink(STORAGE_PATH . '/certifications/' . $fichierCert); }   // pas de fichier orphelin
+                    $erreur = "Impossible d'enregistrer la certification.";
+                }
             }
             break;
 
         case 'cert_supprimer':
+            if (etuCertifAColonneFichier($pdo)) {
+                $f = $pdo->prepare('SELECT fichier FROM certifications WHERE id = ? AND etudiant_id = ?');
+                $f->execute([$id, $etudiantId]);
+                $ancien = (string)$f->fetchColumn();
+                if ($ancien !== '') { @unlink(STORAGE_PATH . '/certifications/' . basename($ancien)); }
+            }
             $pdo->prepare('DELETE FROM certifications WHERE id = ? AND etudiant_id = ?')->execute([$id, $etudiantId]);
             break;
 
@@ -213,17 +254,28 @@ require __DIR__ . '/../../includes/header.php';
     <?php foreach ($certifications as $c): ?>
       <li class="list-group-item d-flex justify-content-between gap-3">
         <div><strong><?= e($c['intitule']) ?></strong><?= $c['organisme'] ? ' · ' . e($c['organisme']) : '' ?>
-          <span class="small text-muted"> (<?= e(etuDate($c['date_obtention'])) ?>)</span></div>
+          <span class="small text-muted"> (<?= e(etuDate($c['date_obtention'])) ?>)</span>
+          <?php if (!empty($c['fichier'])): ?>
+            <a class="etu-pdf-lien" target="_blank" rel="noopener" href="<?= e(BASE_URL) ?>/download.php?t=certification&amp;id=<?= (int)$c['id'] ?>">PDF du justificatif</a>
+          <?php endif; ?></div>
         <div><?= etuFormSupprimer('cert_supprimer', 'id', (string)$c['id']) ?></div>
       </li>
     <?php endforeach; ?>
     <?php if (!$certifications): ?><li class="list-group-item text-muted">Aucune certification.</li><?php endif; ?>
   </ul>
-  <form method="post" class="card-body border-top row g-2">
+  <form method="post" enctype="multipart/form-data" class="card-body border-top row g-2">
     <?= csrf_field() ?><input type="hidden" name="action" value="cert_ajouter">
     <div class="col-md-5"><input class="form-control" name="intitule" maxlength="150" placeholder="Intitulé *" required></div>
     <div class="col-md-4"><input class="form-control" name="organisme" maxlength="150" placeholder="Organisme (Cisco, Coursera…)"></div>
     <div class="col-md-3"><input class="form-control" type="date" name="date_obtention" title="Date d'obtention"></div>
+    <!-- Zone de dépôt du PDF (facultatif) : glisser-déposer ou clic ; etudiant.js affiche le nom du fichier choisi -->
+    <div class="col-12">
+      <label class="etu-depot" for="certif_pdf">
+        <input type="file" id="certif_pdf" name="certif_pdf" accept="application/pdf,.pdf">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <span class="etu-depot-texte"><strong>Dépose le PDF de ta certification</strong><small data-vide="Glisse le fichier ici ou clique pour parcourir · PDF, 2 Mo maximum · facultatif">Glisse le fichier ici ou clique pour parcourir · PDF, 2 Mo maximum · facultatif</small></span>
+      </label>
+    </div>
     <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Ajouter la certification</button></div>
   </form>
 </section>

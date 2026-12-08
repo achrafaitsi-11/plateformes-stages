@@ -32,10 +32,12 @@ const ETU_STATUTS_CANDIDATURE = [
 ];
 
 /** Pastille colorée du statut d'une candidature (HTML déjà échappé). */
-function etuStatutBadge(string $statut): string
+function etuStatutBadge(string $statut, ?int $nombre = null): string
 {
     [$libelle, $couleur] = ETU_STATUTS_CANDIDATURE[$statut] ?? [$statut, 'secondary'];
-    return '<span class="badge bg-' . e($couleur) . '">' . e($libelle) . '</span>';
+    // Le nombre (facultatif) vit à l'intérieur de la pastille, séparé du libellé par un petit trait.
+    $compteur = $nombre === null ? '' : '<span class="etu-badge-n">' . $nombre . '</span>';
+    return '<span class="badge bg-' . e($couleur) . ($nombre === null ? '' : ' etu-badge-avec-n') . '">' . e($libelle) . $compteur . '</span>';
 }
 
 /** Date AAAA-MM-JJ (ou datetime) en JJ/MM/AAAA ; « - » si vide. */
@@ -235,6 +237,28 @@ function etuCompletude(PDO $pdo, int $etudiantId): array
         }
     }
     return ['pourcent' => $points, 'manquants' => $manquants];
+}
+
+/**
+ * Bandeau « Profil complété » : un anneau (même style que le taux de réponse) + la liste de ce qui manque.
+ * Remplace l'ancienne barre horizontale.
+ */
+function etuBandeauCompletude(array $completude): string
+{
+    $pct = (int)$completude['pourcent'];
+    $html = '<div class="card card-body mb-4 etu-completude"><div class="etu-completude-corps">'
+          . etuSvgAnneau($pct, 'complété')
+          . '<div class="etu-completude-texte"><h2 class="h6 mb-1">Profil complété à ' . $pct . ' %</h2>';
+    if ($completude['manquants']) {
+        $html .= '<p class="small text-muted mb-2">À compléter pour être plus visible des entreprises :</p><ul class="etu-a-completer">';
+        foreach ($completude['manquants'] as [$lib, $lien]) {
+            $html .= '<li><a href="' . e(BASE_URL . $lien) . '">' . e($lib) . '</a></li>';
+        }
+        $html .= '</ul>';
+    } else {
+        $html .= '<p class="mb-0">Profil complet, bravo ! Les entreprises voient toutes tes informations.</p>';
+    }
+    return $html . '</div></div></div>';
 }
 
 /** Barre de progression Bootstrap pour un pourcentage. */

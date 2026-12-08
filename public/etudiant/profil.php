@@ -131,17 +131,7 @@ $val = fn(string $cle) => e((string)($form[$cle] ?? ''));
 <h1 class="h3 mb-3">Mon profil</h1>
 <?php etuNavProfil('profil'); ?>
 <?php $completude = etuCompletude($pdo, (int)$etudiantId); ?>
-<div class="card card-body mb-4">
-  <div class="fw-semibold mb-2">Profil complété à <?= (int)$completude['pourcent'] ?> %</div>
-  <?= etuBarreProgression((int)$completude['pourcent']) ?>
-  <?php if ($completude['manquants']): ?>
-    <div class="small mt-2 text-muted">À compléter :
-      <?php foreach ($completude['manquants'] as $i => [$lib, $lien]): ?>
-        <?= $i > 0 ? ' · ' : '' ?><a href="<?= e(BASE_URL . $lien) ?>"><?= e($lib) ?></a>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
-</div>
+<?= etuBandeauCompletude($completude) ?>
 
 <?php if ($erreurs): ?>
   <div class="alert alert-danger">
