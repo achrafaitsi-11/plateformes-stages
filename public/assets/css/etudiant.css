@@ -1383,28 +1383,33 @@
 .theme-etu .etu-titre .etu-accent { color: var(--accent); -webkit-text-fill-color: var(--accent); }
 .theme-etu .etu-soustitre { margin: 0 0 1.1rem; color: var(--glacier-deep); }
 
-/* Pastilles flottantes (position --x / --y, retard --d) */
-.etu-pin {
-  position: absolute; left: var(--x); top: var(--y); z-index: 2;
-  display: inline-flex; align-items: center; gap: .55rem;
-  padding: .5rem .95rem .5rem .7rem;
-  border-radius: 99px;
-  font-size: .78rem; font-weight: 550; white-space: nowrap; text-decoration: none;
-  color: #fff;
-  background: rgba(var(--surf-rgb), .62);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, .16);
-  box-shadow: 0 14px 30px -14px rgba(5, 10, 18, .8);
-  animation: etuFlotte 7s ease-in-out var(--d) infinite;
-  transition: background-color .3s var(--ease), border-color .3s var(--ease), scale .4s var(--ease-spring);
+/* Bloc d'indicateurs à droite : 4 tuiles + bannière. Il reste compact, le reste de la zone reste vide. */
+.etu-tuiles {
+  position: absolute; z-index: 2;
+  right: clamp(18px, 3vw, 36px); top: 50%; translate: 0 -50%;
+  width: clamp(250px, 24vw, 310px);
+  display: flex; flex-direction: column; gap: 10px;
 }
-.etu-pin i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .2); animation: etuPouls 2.4s ease-in-out infinite; }
-.etu-pin b { color: var(--accent); font-weight: 750; }
-.etu-pin-clair { background: rgba(var(--glacier-rgb), .20); border-color: rgba(255, 255, 255, .28); }
-.etu-pin-alerte { background: rgba(120, 220, 170, .18); border-color: rgba(120, 220, 170, .5); }
-.etu-pin-alerte i { background: #8FE3B8; }
-.etu-pin:hover { scale: 1.06; background: rgba(var(--surf-hi-rgb), .85); border-color: var(--accent); color: #fff; }
-@keyframes etuFlotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+.etu-tuiles-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.etu-tuile, .etu-tuile-alerte {
+  text-decoration: none; color: var(--ink);
+  background: rgba(var(--surf-rgb), .55);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .14);
+  transition: background-color .3s var(--ease), border-color .3s var(--ease), translate .3s var(--ease);
+}
+.etu-tuile { display: flex; flex-direction: column; justify-content: center; gap: .15rem; padding: .7rem .9rem; border-radius: 14px; }
+.etu-tuile strong { font-size: 1.55rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--accent); }
+.etu-tuile span { font-size: .74rem; line-height: 1.25; color: var(--glacier-deep); }
+.etu-tuile:hover { background: rgba(var(--surf-hi-rgb), .8); border-color: var(--accent); translate: 0 -2px; color: var(--ink); }
+.etu-tuile-alerte {
+  display: flex; align-items: center; gap: .55rem; padding: .6rem .85rem; border-radius: 14px;
+  font-size: .76rem; font-weight: 550; line-height: 1.25;
+  background: rgba(120, 220, 170, .14); border-color: rgba(120, 220, 170, .45); color: #B4F0D0;
+}
+.etu-tuile-alerte i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #8FE3B8; box-shadow: 0 0 0 4px rgba(143, 227, 184, .2); animation: etuPouls 2.4s ease-in-out infinite; }
+.etu-tuile-alerte b { margin-left: auto; flex: none; color: #8FE3B8; font-weight: 700; }
+.etu-tuile-alerte:hover { background: rgba(120, 220, 170, .22); border-color: #8FE3B8; translate: 0 -2px; color: #B4F0D0; }
 
 /* ---- Rangée du bas ---- */
 .etu-bas { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.6fr); gap: 16px; min-height: 0; }
@@ -1536,17 +1541,19 @@
   .etu-scene, .etu-bas, .etu-droite { grid-column: 1; grid-row: auto; }
   .etu-scene { min-height: 280px; }
   .etu-scene-texte { max-width: 100%; }
+  .etu-tuiles { position: static; translate: none; width: auto; margin: 0 clamp(18px, 3vw, 36px) 1.2rem; }
+  .etu-scene { display: flex; flex-direction: column; }
   .etu-bas { grid-template-columns: 1fr; }
   .etu-activite { min-height: 260px; }
   .etu-droite .etu-panneau { flex: none !important; }
 }
 @media (max-width: 767.98px) {
-  .etu-pin { position: static; margin: 0 0 .5rem 1rem; animation: none; }
+  .etu-tuiles { position: static; translate: none; width: auto; margin: 0 clamp(18px, 3vw, 36px) 1rem; align-self: stretch; }
   .etu-scene { padding-bottom: 1rem; display: flex; flex-direction: column; align-items: flex-start; }
   .etu-kpis { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .etu-pin, .etu-vient-droite, .etu-vient-bas, .etu-scene, .etu-barre { animation: none !important; }
+  .etu-tuile-alerte i, .etu-vient-droite, .etu-vient-bas, .etu-scene, .etu-barre { animation: none !important; }
 }
 
 /* Boutons « Favori » (warning Bootstrap) : accent bleu glace au lieu de l'orange */

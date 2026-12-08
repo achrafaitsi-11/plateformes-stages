@@ -102,7 +102,7 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
 
 <div class="etu-dash">
 
-  <!-- ===== Zone d'accueil : texte à gauche, pastilles flottantes à droite ===== -->
+  <!-- ===== Zone d'accueil : texte à gauche, petit bloc d'indicateurs à droite ===== -->
   <section class="etu-scene" aria-label="Accueil">
     <span class="etu-scene-mot" aria-hidden="true">STAGES</span>
     <div class="etu-scene-texte">
@@ -115,24 +115,32 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
       </div>
     </div>
 
-    <!-- Pastilles flottantes : chaque pastille dérive doucement, comme les repères de la carte -->
-    <a class="etu-pin" style="--x:58%;--y:16%;--d:0s" href="<?= e(BASE_URL) ?>/offres.php">
-      <i></i>Offres ouvertes <b><?= (int)$marche['total'] ?></b>
-    </a>
-    <a class="etu-pin etu-pin-clair" style="--x:76%;--y:38%;--d:-2s" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php">
-      <i></i><?php if ($joursEntretien !== null): ?>Entretien <b>J-<?= (int)$joursEntretien ?></b><?php else: ?>Aucun entretien prévu<?php endif; ?>
-    </a>
-    <a class="etu-pin" style="--x:50%;--y:58%;--d:-4s" href="<?= e(BASE_URL) ?>/etudiant/favoris.php">
-      <i></i>Favoris <b><?= (int)$nbFavoris ?></b>
-    </a>
-    <a class="etu-pin etu-pin-clair" style="--x:70%;--y:76%;--d:-6s" href="<?= e(BASE_URL) ?>/offres.php?tri=recent">
-      <i></i><b>+<?= (int)$marche['nouvelles'] ?></b> nouvelles cette semaine
-    </a>
-    <?php foreach (array_slice($aConfirmer, 0, 1) as $c): ?>
-      <a class="etu-pin etu-pin-alerte" style="--x:6%;--y:80%;--d:-1s" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=acceptee">
-        <i></i><?= e($c['raison_sociale']) ?> a accepté ta candidature · <b>Répondre</b>
-      </a>
-    <?php endforeach; ?>
+    <!-- Indicateurs rangés dans un petit bloc à droite : 4 tuiles chiffrées + bannière (candidature acceptée) -->
+    <div class="etu-tuiles" aria-label="Indicateurs clés">
+      <div class="etu-tuiles-grille">
+        <a class="etu-tuile" href="<?= e(BASE_URL) ?>/offres.php">
+          <strong><?= (int)$marche['total'] ?></strong><span>Offres ouvertes</span>
+        </a>
+        <a class="etu-tuile" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php">
+          <?php if ($joursEntretien !== null): ?>
+            <strong>J-<?= (int)$joursEntretien ?></strong><span>Entretien</span>
+          <?php else: ?>
+            <strong>–</strong><span>Aucun entretien prévu</span>
+          <?php endif; ?>
+        </a>
+        <a class="etu-tuile" href="<?= e(BASE_URL) ?>/etudiant/favoris.php">
+          <strong><?= (int)$nbFavoris ?></strong><span>Favoris</span>
+        </a>
+        <a class="etu-tuile" href="<?= e(BASE_URL) ?>/offres.php?tri=recent">
+          <strong>+<?= (int)$marche['nouvelles'] ?></strong><span>Nouvelles cette semaine</span>
+        </a>
+      </div>
+      <?php foreach (array_slice($aConfirmer, 0, 1) as $c): ?>
+        <a class="etu-tuile-alerte" href="<?= e(BASE_URL) ?>/etudiant/candidatures.php?statut=acceptee">
+          <i></i><span><?= e($c['raison_sociale']) ?> a accepté ta candidature</span><b>Répondre</b>
+        </a>
+      <?php endforeach; ?>
+    </div>
   </section>
 
   <!-- ===== Rangée du bas : mix des candidatures + histogramme d'activité ===== -->
