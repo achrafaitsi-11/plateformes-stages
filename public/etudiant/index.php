@@ -104,7 +104,7 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
 
   <!-- ===== Zone d'accueil : texte à gauche, petit bloc d'indicateurs à droite ===== -->
   <section class="etu-scene" aria-label="Accueil">
-    <span class="etu-scene-mot" aria-hidden="true">STAGES</span>
+    <span class="etu-scene-mot" aria-hidden="true">NEXORA</span>
     <div class="etu-scene-texte">
       <p class="etu-surtitre">Espace étudiant · <?= e($aujourdhui) ?></p>
       <h1 class="etu-titre">Bonjour <span class="etu-accent"><?= e($etu['prenom']) ?></span></h1>

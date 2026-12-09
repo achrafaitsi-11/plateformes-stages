@@ -96,9 +96,10 @@ $etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
 
 <!-- ===================== Barre du haut : marque + recherche en pilules, compte à droite ===================== -->
 <header class="etu-topbar">
-  <a class="etu-marque" href="<?= e(BASE_URL) ?>/etudiant/index.php">
-    <span class="etu-logo-marque" aria-hidden="true">S</span>
-    <strong>Stages</strong>
+  <a class="etu-marque" href="<?= e(BASE_URL) ?>/etudiant/index.php" aria-label="NEXORA, tableau de bord">
+    <!-- Logo NEXORA : version longue (symbole + nom) ; sur petit écran, symbole seul -->
+    <img class="etu-logo-long" src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="18">
+    <img class="etu-logo-court" src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-symbole-dark.svg" alt="" aria-hidden="true" height="26">
   </a>
   <!-- Recherche rapide : envoie vers la recherche d'offres (paramètre q de offres.php) -->
   <form class="etu-recherche" method="get" action="<?= e(BASE_URL) ?>/offres.php" role="search">

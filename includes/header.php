@@ -1,6 +1,6 @@
 <?php
 /** Variables attendues avant l'include : $pageTitle (string). */
-$pageTitle = $pageTitle ?? 'Plateforme de stages';
+$pageTitle = $pageTitle ?? 'NEXORA';
 $user = currentUser();
 // Thème « glace » de l'espace étudiant (M4) : chargé seulement pour le rôle étudiant,
 // les autres rôles gardent l'apparence commune.
@@ -14,7 +14,12 @@ if ($themeEtudiant) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($pageTitle) ?> · Plateforme de stages</title>
+  <title><?= e($pageTitle) ?> · NEXORA</title>
+  <!-- Identité NEXORA : icônes de l'onglet et de l'écran d'accueil du téléphone -->
+  <link rel="icon" type="image/svg+xml" href="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-icone.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="<?= e(BASE_URL) ?>/assets/img/nexora/favicon-32.png">
+  <link rel="apple-touch-icon" href="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-icone-512.png">
+  <meta name="theme-color" content="#0E1424">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= e(BASE_URL) ?>/assets/css/style.css" rel="stylesheet">
   <?php if ($themeEtudiant): ?>
@@ -33,7 +38,9 @@ if ($themeEtudiant) {
 <?php else: ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
-    <a class="navbar-brand" href="<?= e(BASE_URL) ?>/index.php">Plateforme de stages</a>
+    <a class="navbar-brand" href="<?= e(BASE_URL) ?>/index.php" aria-label="NEXORA, accueil">
+      <img src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="22" style="display:block">
+    </a>
     <ul class="navbar-nav me-auto">
       <?php if ($user): foreach (menuPourRole($user['role']) as [$libelle, $chemin]): ?>
         <li class="nav-item"><a class="nav-link" href="<?= e(BASE_URL . $chemin) ?>"><?= e($libelle) ?></a></li>

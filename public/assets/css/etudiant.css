@@ -202,19 +202,6 @@
   text-decoration: none;
   border-bottom: 1px solid rgba(var(--glacier-rgb), .25);
 }
-.theme-etu .etu-logo-marque {
-  flex: 0 0 auto;
-  width: 46px; height: 46px;
-  margin-left: 2px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  font-weight: 800;
-  font-size: 1.25rem;
-  color: #fff;
-  background: linear-gradient(135deg, var(--red), var(--red-2));
-  box-shadow: 0 10px 20px -10px rgba(var(--accent-rgb), .5);
-}
 .theme-etu .etu-logo .etu-libelle { display: flex; flex-direction: column; line-height: 1.15; }
 .theme-etu .etu-logo small { color: var(--muted); font-size: .72rem; }
 
@@ -1196,7 +1183,9 @@
   transition: transform .35s var(--ease-spring);
 }
 .theme-etu .etu-marque:hover { transform: translateY(-2px); color: #fff; }
-.theme-etu .etu-logo-marque { width: 32px; height: 32px; margin: 0; border-radius: 50%; font-size: .95rem; color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 6px 14px -6px rgba(var(--accent-rgb), .8); }
+.theme-etu .etu-marque { padding: 0 20px 0 18px; }
+.theme-etu .etu-logo-long { display: block; height: 18px; width: auto; }
+.theme-etu .etu-logo-court { display: none; height: 26px; width: auto; }
 .theme-etu .etu-recherche { max-width: 520px; margin-left: 0; flex: 1 1 320px; }
 .theme-etu .etu-recherche input {
   height: 48px; border-radius: 99px; padding-left: 3rem;
@@ -1227,7 +1216,11 @@
 .theme-etu .etu-avatar { color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
 .theme-etu .etu-main { padding: 18px 0 28px; }
 @media (max-width: 991.98px) { .theme-etu .etu-fil, .theme-etu .etu-profil-nom { display: none; } }
-@media (max-width: 575.98px) { .theme-etu .etu-marque strong { display: none; } }
+@media (max-width: 575.98px) {
+  .theme-etu .etu-logo-long { display: none; }
+  .theme-etu .etu-logo-court { display: block; }
+  .theme-etu .etu-marque { padding: 0 14px; }
+}
 @media (max-width: 767.98px) {
   .theme-etu .etu-sidebar, .theme-etu .etu-sidebar:hover, .theme-etu .etu-sidebar:focus-within { top: auto; transform: none; }
   .theme-etu .etu-sidebar-nav { flex-direction: row; overflow-x: auto; }
