@@ -1,4 +1,8 @@
-# Plateforme de gestion des offres de stages
+# NEXORA : plateforme de gestion des offres de stages
+
+![NEXORA](public/assets/img/nexora/nexora-logo-inline-light.svg)
+
+*Your next opportunity starts here.*
 
 Projet 10, ENSA El Jadida. PHP 8.1+, MySQL/MariaDB, Bootstrap 5. Remise : **samedi 12 décembre 2026**.
 

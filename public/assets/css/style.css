@@ -12,3 +12,9 @@ body { background: #f8f9fa; }
 .ent-progress { height: 8px; }
 .ent-col-titre { max-width: 240px; }
 .ent-cv-frame { width: 100%; height: 600px; border: 1px solid #dee2e6; border-radius: 0.375rem; }
+/* ---- Espace étudiant (M4) : classes préfixées .etu- ---- */
+.etu-offre { transition: box-shadow .15s ease, transform .15s ease; }
+.etu-offre:hover { box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .1); transform: translateY(-1px); }
+.etu-carte { transition: box-shadow .15s ease; }
+.etu-carte:hover { box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .08); }
+.etu-logo { max-height: 64px; max-width: 160px; }
