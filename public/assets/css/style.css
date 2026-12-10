@@ -1,16 +1,24 @@
-/* Styles communs. Garder les styles par rôle dans des classes préfixées (.etu-, .ent-, .ped-, .adm-). */
-body { background: #f8f9fa; }
+/* ============================================================================
+ * NEXORA : feuille de style unique du projet (thème M4 « Glace »)
+ * ----------------------------------------------------------------------------
+ * Le thème s'applique à toutes les pages (visiteurs, étudiants, entreprises,
+ * équipe pédagogique, admin) via <body class="theme-etu"> (includes/header.php).
+ * L'ancienne apparence commune (barre sombre Bootstrap, fond gris) est supprimée.
+ * Partie 1 : classes utilitaires par rôle (.etu-, .ent-). Partie 2 : le thème.
+ * ========================================================================== */
 
+/* ---- Utilitaires communs ---- */
 .bulle-message { max-width: 75%; }
 .texte-prewrap { white-space: pre-wrap; }
 
-/* ---- Espace étudiant (M4) : classes préfixées .etu- ---- */
+/* ---- Espace étudiant (M4) ---- */
 .etu-offre { transition: box-shadow .15s ease, transform .15s ease; }
 .etu-offre:hover { box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .1); transform: translateY(-1px); }
 .etu-carte { transition: box-shadow .15s ease; }
 .etu-carte:hover { box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .08); }
 .etu-logo { max-height: 64px; max-width: 160px; }
-/* Espace Entreprise (M3) */
+
+/* ---- Espace entreprise (M3) ---- */
 .ent-logo-sm { width: 48px; height: 48px; object-fit: contain; padding: 3px; }
 .ent-logo-md { max-width: 140px; max-height: 90px; object-fit: contain; padding: 4px; }
 .ent-kpi-card { transition: transform 0.15s ease; }
@@ -18,3 +26,2135 @@ body { background: #f8f9fa; }
 .ent-progress { height: 8px; }
 .ent-col-titre { max-width: 240px; }
 .ent-cv-frame { width: 100%; height: 600px; border: 1px solid #dee2e6; border-radius: 0.375rem; }
+
+/* ============================================================================
+ * Thème « Glace » de l'espace étudiant (M4)
+ * ----------------------------------------------------------------------------
+ * Chargé uniquement quand l'utilisateur connecté est un étudiant
+ * (voir includes/header.php : <body class="theme-etu">).
+ * Toutes les règles commencent par .theme-etu : les espaces entreprise,
+ * pédagogique et admin ne sont pas touchés.
+ *
+ * Palette (règle 60 / 30 / 10) :
+ *   60 % Polar White   : fond et surfaces en verre dépoli
+ *   30 % Glacier Blue  : textes secondaires, bordures, focus, graphiques
+ *   10 % Racing Red    : accent (#E4002B) : boutons principaux, élément actif
+ *
+ * Effets : verre dépoli (backdrop-filter), transitions fluides au survol,
+ * apparition des blocs, transition entre pages (View Transitions API).
+ * Tout est désactivé si l'utilisateur demande « réduire les animations ».
+ * ========================================================================== */
+
+/* ---------- 1. Variables du thème ---------- */
+.theme-etu {
+  /* Composantes RGB réglées par chaque thème (voir section 29) : permettent les rgba() dynamiques */
+  --accent-rgb: 168, 212, 255;  --glacier-rgb: 159, 187, 219;
+  --surf-rgb: 38, 48, 62;       --surf-hi-rgb: 52, 65, 83;
+  --halo-rgb: 150, 175, 205;    --halo2-rgb: 70, 95, 130;
+  --bg1: #3A4759;               --bg2: #28313E;               --bg3: #1D242E;
+  --polar:        #232C38;   /* ardoise : fond de base */
+  --polar-2:      #2C3746;
+  --glacier:      #9FBBDB;   /* bleu glacier (30 %) */
+  --glacier-soft: #4A5B70;
+  --glacier-deep: #C4D9F0;   /* bleu glacier clair, pour les textes secondaires et icônes */
+  --ink:          #EEF3F9;   /* texte principal */
+  --muted:        #8FA3BA;
+  --accent:       #A8D4FF;   /* bleu glace vif : accent (puces, graphiques, bouton principal) */
+  --accent-2:     #7DB6EE;
+  --on-accent:    #10202F;   /* texte sur fond accent */
+  --danger:       #FF7A8A;   /* refus, erreurs, déconnexion */
+  --red:          var(--accent);       /* anciens usages « accent » : suivent la nouvelle palette */
+  --red-2:        var(--accent-2);
+  --red-tint:     rgba(var(--accent-rgb), .14);
+
+  --surf:         rgba(var(--surf-rgb), .62);    /* surfaces en verre sombre */
+  --surf-hi:      rgba(var(--surf-hi-rgb), .82);    /* surface survolée / active */
+  --glass:        rgba(var(--surf-rgb), .62);
+  --glass-strong: rgba(var(--surf-hi-rgb), .82);
+  --glass-border: rgba(255, 255, 255, .10);
+  --blur:         blur(18px) saturate(140%);
+
+  --radius:       20px;
+  --radius-sm:    12px;
+  --shadow:       0 18px 40px -18px rgba(5, 10, 18, .65), 0 2px 6px rgba(5, 10, 18, .25);
+  --shadow-hover: 0 26px 50px -20px rgba(5, 10, 18, .8), 0 4px 12px rgba(5, 10, 18, .3);
+  --ease:         cubic-bezier(.22, 1, .36, 1);     /* départ rapide, arrivée douce */
+  --ease-spring:  cubic-bezier(.34, 1.56, .64, 1);  /* léger rebond */
+
+  /* Variables Bootstrap redéfinies pour que ses composants suivent la palette */
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--polar);
+  --bs-body-font-family: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --bs-link-color-rgb: 196, 217, 240;
+  --bs-link-hover-color-rgb: 168, 212, 255;
+  --bs-border-color: rgba(var(--glacier-rgb), .22);
+  --bs-secondary-color: var(--muted);
+}
+
+/* ---------- 2. Fond : blanc polaire + halos bleu glacier et rouge qui dérivent ---------- */
+.theme-etu {
+  background: var(--polar);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+.theme-etu main { flex: 1; }
+
+.theme-etu::before,
+.theme-etu::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+/* Grand halo bleu glacier (30 %) */
+.theme-etu::before {
+  width: 60vw; height: 60vw;
+  top: -20vw; right: -15vw;
+  background: radial-gradient(circle, rgba(var(--glacier-rgb), .75), rgba(201, 215, 228, .3) 55%, transparent 70%);
+  animation: etuDerive 22s ease-in-out infinite alternate;
+}
+/* Petit halo rouge (accent 10 %) */
+.theme-etu::after {
+  width: 35vw; height: 35vw;
+  bottom: -15vw; left: -10vw;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), .22), transparent 65%);
+  animation: etuDerive 28s ease-in-out infinite alternate-reverse;
+}
+@keyframes etuDerive {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-6vw, 5vw) scale(1.12); }
+}
+
+.theme-etu ::selection { background: var(--red-tint); color: var(--red); }
+
+/* Barre de défilement discrète */
+.theme-etu ::-webkit-scrollbar { width: 10px; height: 10px; }
+.theme-etu ::-webkit-scrollbar-thumb { background: rgba(var(--glacier-rgb), .45); border-radius: 99px; border: 2px solid var(--polar); }
+.theme-etu ::-webkit-scrollbar-thumb:hover { background: var(--glacier-deep); }
+
+/* ---------- 3. Typographie ---------- */
+.theme-etu h1, .theme-etu .h1, .theme-etu h2, .theme-etu .h2,
+.theme-etu h3, .theme-etu .h3 {
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+/* Titre de page : dégradé encre → bleu glacier */
+.theme-etu main > h1, .theme-etu main > .h3 {
+  background: linear-gradient(100deg, var(--ink) 30%, var(--glacier-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.theme-etu h2.h6.text-muted, .theme-etu .card h2.h6 {
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--muted) !important;
+}
+.theme-etu .text-muted { color: var(--muted) !important; }
+.theme-etu .display-6 { font-weight: 750; letter-spacing: -.03em; color: var(--ink); }
+
+/* Liens du contenu : soulignement qui se dessine au survol */
+.theme-etu main a:not(.btn):not(.nav-link):not(.page-link):not(.list-group-item):not(.text-decoration-none):not([class*="etu-"]) {
+  color: var(--glacier-deep);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: color .3s var(--ease), background-size .4s var(--ease);
+}
+.theme-etu main a:not(.btn):not(.nav-link):not(.page-link):not(.list-group-item):not(.text-decoration-none):not([class*="etu-"]):hover {
+  color: var(--red);
+  background-size: 100% 1.5px;
+}
+
+/* ---------- 4. Mise en page : barre latérale à gauche + barre du haut ---------- */
+/* La barre latérale est fine (icônes) et s'élargit au survol par-dessus le contenu,
+   comme les tableaux de bord « Lavelle » : le contenu ne bouge pas quand elle s'ouvre. */
+.theme-etu {
+  --rail: 84px;          /* largeur fermée */
+  --rail-ouvert: 264px;  /* largeur au survol */
+  padding-left: calc(var(--rail) + 36px);
+  padding-right: 24px;
+}
+.theme-etu .etu-sidebar {
+  position: fixed;
+  top: 12px; bottom: 12px; left: 12px;
+  z-index: 1040;
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 14px 12px;
+  overflow: hidden;
+  background: var(--surf);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  view-transition-name: etu-sidebar;      /* reste en place pendant les changements de page */
+  transition: width .5s var(--ease), box-shadow .5s var(--ease), background-color .5s var(--ease);
+}
+.theme-etu .etu-sidebar:hover,
+.theme-etu .etu-sidebar:focus-within {
+  width: var(--rail-ouvert);
+  background: var(--surf-hi);
+  box-shadow: 0 30px 60px -20px rgba(5, 10, 18, .6);
+}
+/* Libellés : cachés quand la barre est fermée, glissent en place à l'ouverture */
+.theme-etu .etu-libelle {
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity .3s var(--ease), transform .4s var(--ease);
+}
+.theme-etu .etu-sidebar:hover .etu-libelle,
+.theme-etu .etu-sidebar:focus-within .etu-libelle {
+  opacity: 1;
+  transform: none;
+  transition-delay: .08s;
+}
+
+/* Logo */
+.theme-etu .etu-logo {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: 4px 2px 10px;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(var(--glacier-rgb), .25);
+}
+.theme-etu .etu-logo .etu-libelle { display: flex; flex-direction: column; line-height: 1.15; }
+.theme-etu .etu-logo small { color: var(--muted); font-size: .72rem; }
+
+/* Liens */
+.theme-etu .etu-sidebar-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.theme-etu .etu-section {
+  margin: .6rem 0 .2rem 16px;
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.theme-etu .etu-lien {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--glacier-deep);
+  font-weight: 600;
+  font-size: .9rem;
+  text-decoration: none;
+  transition: background-color .3s var(--ease), color .3s var(--ease), transform .3s var(--ease);
+}
+.theme-etu .etu-lien:hover { background: rgba(var(--glacier-rgb), .18); color: var(--ink); }
+.theme-etu .etu-lien:hover .etu-icone { transform: scale(1.12) rotate(-4deg); }
+.theme-etu .etu-icone {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  transition: transform .4s var(--ease-spring);
+}
+/* Page active : pastille blanche, icône rouge, trait rouge à gauche */
+.theme-etu .etu-lien.active {
+  background: var(--surf-hi);
+  color: var(--red);
+  box-shadow: 0 8px 18px -12px rgba(5, 10, 18, .6);
+}
+.theme-etu .etu-lien.active::before {
+  content: "";
+  position: absolute;
+  left: -12px; top: 12px; bottom: 12px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--red);
+}
+/* Compteur (notifications, messages) : pastille rouge, visible même barre fermée */
+.theme-etu .etu-pastille {
+  position: absolute;
+  top: 6px; left: 32px;
+  min-width: 18px; height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--red);
+  color: #fff;
+  font-size: .65rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  animation: etuPouls 2.4s ease-in-out infinite;
+}
+
+/* Bas de la barre : moi + déconnexion */
+.theme-etu .etu-sidebar-pied { border-top: 1px solid rgba(var(--glacier-rgb), .25); padding-top: 10px; }
+.theme-etu .etu-moi { display: flex; align-items: center; gap: .8rem; padding: 4px 4px 8px; }
+.theme-etu .etu-moi .etu-libelle { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.theme-etu .etu-moi strong { font-size: .85rem; }
+.theme-etu .etu-moi small { color: var(--muted); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; }
+.theme-etu .etu-deconnexion { color: var(--red); }
+.theme-etu .etu-deconnexion:hover { background: var(--red-tint); color: var(--red); }
+
+/* Avatar rond avec les initiales */
+.theme-etu .etu-avatar {
+  flex: 0 0 auto;
+  width: 44px; height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 750;
+  font-size: .85rem;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--glacier-deep), var(--glacier));
+  box-shadow: 0 0 0 3px var(--polar-2), 0 8px 18px -10px rgba(var(--glacier-rgb), .8);
+  transition: transform .35s var(--ease-spring);
+}
+.theme-etu a.etu-avatar:hover { transform: scale(1.08); color: #fff; }
+
+/* Barre du haut : fil d'Ariane, recherche, actions */
+.theme-etu .etu-topbar {
+  position: sticky;
+  top: 12px;
+  z-index: 1030;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 10px 12px 10px 22px;
+  background: var(--surf-hi);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  view-transition-name: etu-topbar;
+}
+.theme-etu .etu-fil { display: flex; gap: .5rem; align-items: center; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.theme-etu .etu-fil strong { color: var(--ink); }
+.theme-etu .etu-recherche {
+  position: relative;
+  flex: 1;
+  max-width: 460px;
+  margin-left: auto;
+}
+.theme-etu .etu-recherche .etu-icone { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; translate: 0 -50%; color: var(--muted); }
+.theme-etu .etu-recherche input {
+  width: 100%;
+  height: 44px;
+  padding: 0 1rem 0 2.6rem;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--glacier-rgb), .4);
+  background: var(--surf-hi);
+  color: var(--ink);
+  outline: none;
+  transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease);
+}
+.theme-etu .etu-recherche input:focus { background: var(--surf-hi); border-color: var(--glacier); box-shadow: 0 0 0 4px rgba(var(--glacier-rgb), .25); }
+.theme-etu .etu-topbar-actions { display: flex; align-items: center; gap: .6rem; }
+.theme-etu .etu-rond {
+  position: relative;
+  width: 44px; height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--glacier-deep);
+  background: var(--surf-hi);
+  border: 1px solid rgba(var(--glacier-rgb), .35);
+  transition: transform .35s var(--ease-spring), background-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu .etu-rond:hover { transform: translateY(-2px); background: var(--surf-hi); color: var(--red); }
+.theme-etu .etu-rond .etu-icone { width: 20px; height: 20px; }
+.theme-etu .etu-point-rouge {
+  position: absolute; top: 10px; right: 11px;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--polar-2);
+  animation: etuPouls 2.4s ease-in-out infinite;
+}
+@keyframes etuPouls {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .35); }
+  50%      { box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0); }
+}
+
+/* Contenu : toute la largeur disponible */
+.theme-etu .etu-main { padding: 28px 0 40px; width: 100%; }
+
+/* Tablette : on cache le fil d'Ariane */
+@media (max-width: 991.98px) { .theme-etu .etu-fil { display: none; } .theme-etu .etu-recherche { margin-left: 0; } }
+
+/* Téléphone : la barre latérale devient une barre d'onglets en bas de l'écran */
+@media (max-width: 767.98px) {
+  .theme-etu { padding: 0 12px 96px; }
+  .theme-etu .etu-sidebar,
+  .theme-etu .etu-sidebar:hover,
+  .theme-etu .etu-sidebar:focus-within {
+    top: auto; right: 10px; bottom: 10px; left: 10px;
+    width: auto; height: 68px;
+    flex-direction: row;
+    padding: 8px;
+  }
+  .theme-etu .etu-logo, .theme-etu .etu-section, .theme-etu .etu-sidebar-pied,
+  .theme-etu .etu-libelle { display: none; }
+  .theme-etu .etu-sidebar-nav { flex-direction: row; overflow-x: auto; }
+  .theme-etu .etu-lien { width: auto; min-width: 52px; justify-content: center; padding: 0 14px; }
+  .theme-etu .etu-lien.active::before { left: 14px; right: 14px; top: auto; bottom: -8px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+  .theme-etu .etu-topbar { padding-left: 12px; }
+}
+
+/* ---------- 5. Cartes en verre dépoli ---------- */
+/* @property permet d'animer la variable du halo (transition douce de 0 à 1) */
+@property --etu-spot {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.theme-etu .card {
+  --mx: 50%;
+  --my: 50%;
+  background:
+    radial-gradient(420px circle at var(--mx) var(--my),
+      rgba(var(--glacier-rgb), calc(.28 * var(--etu-spot))), transparent 45%),
+    var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition:
+    transform .55s var(--ease),
+    box-shadow .55s var(--ease),
+    border-color .4s var(--ease),
+    --etu-spot .5s var(--ease);
+}
+/* Au survol : la carte se soulève, le halo suit le curseur (coordonnées --mx/--my posées par etudiant.js) */
+.theme-etu .card:hover {
+  --etu-spot: 1;
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+  border-color: rgba(var(--glacier-rgb), .65);
+}
+.theme-etu .card-header {
+  background: transparent;
+  border-bottom: 1px solid rgba(var(--glacier-rgb), .25);
+  font-weight: 700;
+}
+.theme-etu .card-footer { background: transparent; border-top: 1px solid rgba(var(--glacier-rgb), .25); }
+
+/* ---------- 6. Boutons : reflet, soulèvement, effet « aimant », onde au clic ---------- */
+.theme-etu .btn {
+  --bs-btn-border-radius: var(--radius-sm);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  font-weight: 650;
+  letter-spacing: .01em;
+  translate: var(--tx, 0) var(--ty, 0);       /* déplacement « aimant » (etudiant.js) */
+  transition:
+    transform .35s var(--ease-spring),
+    translate .35s var(--ease),
+    box-shadow .35s var(--ease),
+    background-color .3s var(--ease),
+    border-color .3s var(--ease),
+    color .3s var(--ease);
+}
+/* Reflet qui traverse le bouton au survol */
+.theme-etu .btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .10) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform .8s var(--ease);
+}
+.theme-etu .btn:hover::before { transform: translateX(120%); }
+.theme-etu .btn:hover { transform: translateY(-2px); }
+.theme-etu .btn:active { transform: translateY(0) scale(.96); transition-duration: .1s; }
+.theme-etu .btn:focus-visible { box-shadow: 0 0 0 4px rgba(var(--glacier-rgb), .45); }
+
+/* Bouton principal : Racing Red (accent 10 %) */
+.theme-etu .btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  background: linear-gradient(135deg, var(--red), var(--red-2));
+  border: 0;
+  box-shadow: 0 8px 20px -10px rgba(var(--accent-rgb), .7);
+}
+.theme-etu .btn-primary:hover,
+.theme-etu .btn-primary:focus-visible {
+  background: linear-gradient(135deg, var(--red), var(--red-2));
+  box-shadow: 0 14px 28px -12px rgba(var(--accent-rgb), .5), 0 0 0 4px var(--red-tint);
+}
+
+/* Bouton de validation (ex. « Répondre ») : bleu glacier foncé */
+.theme-etu .btn-success {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  background: linear-gradient(135deg, var(--glacier-deep), var(--glacier));
+  border: 0;
+  box-shadow: 0 8px 20px -10px rgba(5, 10, 18, .6);
+}
+.theme-etu .btn-success:hover { background: linear-gradient(135deg, var(--glacier-deep), var(--glacier)); box-shadow: var(--shadow-hover); }
+
+/* Boutons secondaires : verre + bordure glacier */
+.theme-etu .btn-outline-secondary,
+.theme-etu .btn-secondary,
+.theme-etu .btn-light,
+.theme-etu .btn-outline-primary {
+  --bs-btn-color: var(--glacier-deep);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-active-color: var(--ink);
+  background: var(--glass-strong);
+  border: 1px solid rgba(var(--glacier-rgb), .55);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.theme-etu .btn-outline-secondary:hover,
+.theme-etu .btn-secondary:hover,
+.theme-etu .btn-light:hover,
+.theme-etu .btn-outline-primary:hover {
+  background: var(--surf-hi);
+  border-color: var(--glacier);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Boutons de suppression : contour rouge qui se remplit au survol */
+.theme-etu .btn-outline-danger,
+.theme-etu .btn-danger {
+  --bs-btn-color: var(--red);
+  --bs-btn-border-color: rgba(228, 0, 43, .45);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--red);
+  --bs-btn-hover-border-color: var(--red);
+  background: var(--surf);
+}
+.theme-etu .btn-danger { --bs-btn-color: #fff; background: var(--red); }
+.theme-etu .btn-outline-danger:hover,
+.theme-etu .btn-danger:hover { background: var(--red); box-shadow: 0 12px 24px -12px rgba(228, 0, 43, .7); }
+
+/* Onde circulaire au clic (élément ajouté par etudiant.js) */
+.theme-etu .etu-onde {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  transform: scale(0);
+  background: var(--surf);
+  pointer-events: none;
+  animation: etuOnde .65s var(--ease) forwards;
+}
+.theme-etu .btn-outline-secondary .etu-onde,
+.theme-etu .btn-light .etu-onde { background: rgba(var(--glacier-rgb), .35); }
+@keyframes etuOnde { to { transform: scale(2.6); opacity: 0; } }
+
+/* ---------- 7. Formulaires ---------- */
+.theme-etu .form-label {
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--glacier-deep);
+  margin-bottom: .35rem;
+}
+.theme-etu .form-control,
+.theme-etu .form-select {
+  background-color: var(--surf);
+  border: 1px solid rgba(var(--glacier-rgb), .45);
+  border-radius: var(--radius-sm);
+  padding: .62rem .9rem;
+  color: var(--ink);
+  transition:
+    border-color .3s var(--ease),
+    box-shadow .3s var(--ease),
+    background-color .3s var(--ease),
+    transform .3s var(--ease);
+}
+.theme-etu .form-control:hover,
+.theme-etu .form-select:hover { border-color: var(--glacier); background-color: rgba(255, 255, 255, .85); }
+/* Focus : halo bleu glacier et léger soulèvement */
+.theme-etu .form-control:focus,
+.theme-etu .form-select:focus {
+  background-color: var(--surf-hi);
+  border-color: var(--glacier);
+  box-shadow: 0 0 0 4px rgba(var(--glacier-rgb), .25), 0 10px 22px -16px rgba(5, 10, 18, .6);
+  transform: translateY(-1px);
+}
+/* Champs en lecture seule (email, CNE) */
+.theme-etu .form-control:disabled,
+.theme-etu .form-control[readonly] {
+  background-color: rgba(233, 238, 243, .7);
+  color: var(--muted);
+  border-style: dashed;
+  transform: none;
+}
+.theme-etu .form-control::placeholder { color: #9AABBC; }
+.theme-etu .form-check-input:checked { background-color: var(--red); border-color: var(--red); }
+.theme-etu .form-check-input:focus { box-shadow: 0 0 0 4px var(--red-tint); border-color: var(--red); }
+.theme-etu .form-text { color: var(--muted); }
+.theme-etu .is-invalid { border-color: var(--red) !important; }
+
+/* ---------- 8. Onglets du profil : pilules en verre ---------- */
+.theme-etu .nav-tabs {
+  border: 0;
+  gap: .4rem;
+  padding: .35rem;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.theme-etu .nav-tabs .nav-link {
+  border: 0;
+  border-radius: 12px;
+  color: var(--glacier-deep);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .35s var(--ease), color .35s var(--ease), box-shadow .35s var(--ease);
+}
+.theme-etu .nav-tabs .nav-link:hover { background: rgba(255, 255, 255, .7); color: var(--ink); }
+.theme-etu .nav-tabs .nav-link.active {
+  background: var(--surf-hi);
+  color: var(--red);
+  box-shadow: 0 6px 16px -10px rgba(5, 10, 18, .6);
+}
+
+/* ---------- 9. Pastilles de statut (badges) ---------- */
+.theme-etu .badge {
+  font-weight: 650;
+  font-size: .72rem;
+  padding: .38em .75em;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  transition: transform .3s var(--ease-spring);
+}
+.theme-etu a:hover > .badge, .theme-etu .badge:hover { transform: scale(1.06); }
+/* Teintes douces au lieu des aplats Bootstrap. Vert, ambre et rouge sont gardés
+   pour les statuts parce qu'ils portent un sens (accepté, en attente, refusé). */
+.theme-etu main .badge.bg-primary   { background: rgba(var(--glacier-rgb), .14) !important; color: var(--glacier-deep) !important; border-color: rgba(var(--glacier-rgb), .25); }
+.theme-etu main .badge.bg-info      { background: rgba(var(--glacier-rgb), .22) !important; color: #C4D9F0 !important; border-color: rgba(var(--glacier-rgb), .4); }
+.theme-etu main .badge.bg-secondary,
+.theme-etu main .badge.text-bg-light,
+.theme-etu main .badge.bg-light     { background: rgba(233, 238, 243, .9) !important; color: var(--muted) !important; border-color: rgba(var(--glacier-rgb), .35); }
+.theme-etu main .badge.bg-warning   { background: rgba(245, 166, 35, .16) !important; color: #9A5B00 !important; border-color: rgba(245, 166, 35, .35); }
+.theme-etu main .badge.bg-success   { background: rgba(31, 160, 100, .14) !important; color: #17794A !important; border-color: rgba(31, 160, 100, .3); }
+.theme-etu main .badge.bg-danger    { background: var(--red-tint) !important; color: var(--red) !important; border-color: rgba(228, 0, 43, .3); }
+.theme-etu main .badge.bg-dark      { background: rgba(var(--surf-rgb), .1) !important; color: var(--ink) !important; border-color: rgba(var(--surf-rgb), .2); }
+
+/* ---------- 10. Barres de progression (complétude du profil, stage) ---------- */
+.theme-etu .progress {
+  height: 12px;
+  border-radius: 99px;
+  background: rgba(var(--glacier-rgb), .2);
+  box-shadow: inset 0 1px 2px rgba(var(--surf-rgb), .08);
+  overflow: hidden;
+}
+.theme-etu .progress-bar {
+  position: relative;
+  font-size: .62rem;
+  font-weight: 700;
+  border-radius: 99px;
+  overflow: hidden;
+  transition: width 1.4s var(--ease);       /* la barre se remplit à l'ouverture (etudiant.js) */
+}
+.theme-etu .progress-bar.bg-danger  { background: linear-gradient(90deg, var(--red), var(--red-2)) !important; }
+.theme-etu .progress-bar.bg-warning { background: linear-gradient(90deg, var(--glacier), var(--glacier-soft)) !important; color: var(--ink); }
+.theme-etu .progress-bar.bg-success,
+.theme-etu .progress-bar:not([class*="bg-"]) { background: linear-gradient(90deg, var(--glacier-deep), var(--glacier)) !important; }
+/* Reflet qui glisse en boucle sur la barre */
+.theme-etu .progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .10), transparent);
+  transform: translateX(-100%);
+  animation: etuReflet 2.6s var(--ease) infinite;
+}
+@keyframes etuReflet { 60%, 100% { transform: translateX(100%); } }
+
+/* ---------- 11. Messages (alertes) ---------- */
+.theme-etu .alert {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--glacier);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  animation: etuGlisse .6s var(--ease) both;
+}
+.theme-etu .alert-success { border-left-color: #1FA064; }
+.theme-etu .alert-danger  { border-left-color: var(--red); }
+.theme-etu .alert-warning { border-left-color: #F5A623; }
+.theme-etu .alert-info,
+.theme-etu .alert-light   { border-left-color: var(--glacier); }
+@keyframes etuGlisse { from { opacity: 0; transform: translateY(-10px); } }
+
+/* ---------- 12. Listes, tableaux, pagination ---------- */
+.theme-etu .list-group { --bs-list-group-bg: transparent; --bs-list-group-border-color: rgba(var(--glacier-rgb), .25); }
+.theme-etu .list-group-item {
+  transition: background-color .3s var(--ease), padding-left .35s var(--ease);
+}
+.theme-etu .list-group-item:hover { background: rgba(255, 255, 255, .55); padding-left: 1.4rem; }
+
+.theme-etu .table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(255, 255, 255, .6); }
+.theme-etu .table thead th {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  border-bottom-color: rgba(var(--glacier-rgb), .4);
+}
+.theme-etu .table tbody tr { transition: background-color .25s var(--ease); }
+
+.theme-etu .pagination { gap: .35rem; }
+.theme-etu .page-link {
+  border: 1px solid rgba(var(--glacier-rgb), .4);
+  border-radius: 10px !important;
+  background: var(--glass);
+  color: var(--glacier-deep);
+  font-weight: 600;
+  transition: transform .3s var(--ease-spring), background-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu .page-link:hover { background: var(--surf-hi); color: var(--red); transform: translateY(-2px); }
+.theme-etu .page-item.active .page-link { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 8px 18px -10px rgba(var(--accent-rgb), .5); }
+
+.theme-etu .border, .theme-etu .border-top { border-color: rgba(var(--glacier-rgb), .3) !important; }
+.theme-etu .text-bg-light { background: rgba(255, 255, 255, .6) !important; }
+
+/* ---------- 13. Pied de page ---------- */
+.theme-etu > footer {
+  background: transparent;
+  border-top: 1px solid rgba(var(--glacier-rgb), .25) !important;
+  color: var(--muted) !important;
+  font-size: .85rem;
+}
+
+/* ---------- 14. Tableau de bord : bandeau, indicateurs, graphiques ---------- */
+.theme-etu .etu-hero {
+  position: relative;
+  padding: 2rem 2.2rem;
+  border-radius: 28px;
+  background:
+    radial-gradient(600px circle at 100% 0%, rgba(var(--glacier-rgb), .35), transparent 60%),
+    radial-gradient(400px circle at 0% 100%, rgba(var(--accent-rgb), .08), transparent 60%),
+    var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.theme-etu .etu-surtitre {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .4rem;
+}
+.theme-etu .etu-titre {
+  font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  margin-bottom: .3rem;
+}
+.theme-etu .etu-accent {
+  background: linear-gradient(100deg, var(--red), var(--red-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.theme-etu .etu-soustitre { color: var(--glacier-deep); margin-bottom: 1.2rem; }
+.theme-etu .etu-note { font-size: .8rem; color: var(--muted); }
+
+/* Titre de carte + étiquette à droite */
+.theme-etu .etu-carte-titre {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.theme-etu .etu-carte-titre h2 { font-size: 1rem; font-weight: 750; margin: 0; letter-spacing: -.01em; }
+.theme-etu .etu-etiquette {
+  font-size: .72rem;
+  font-weight: 650;
+  padding: .3rem .7rem;
+  border-radius: 99px;
+  color: var(--glacier-deep);
+  background: rgba(var(--glacier-rgb), .16);
+  border: 1px solid rgba(var(--glacier-rgb), .3);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu a.etu-etiquette:hover { background: var(--surf-hi); color: var(--red); }
+
+/* Couleurs utilisables par les graphiques (via currentColor) */
+.theme-etu .etu-c-glacier      { color: var(--glacier); }
+.theme-etu .etu-c-glacier-soft { color: var(--glacier-soft); }
+.theme-etu .etu-c-glacier-deep { color: var(--glacier-deep); }
+.theme-etu .etu-c-rouge        { color: var(--red); }
+
+/* Tracé qui se dessine à l'ouverture (pathLength="1" sur le chemin SVG) */
+.theme-etu .etu-trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: etuTrace 1.8s var(--ease) .3s forwards;
+}
+@keyframes etuTrace { to { stroke-dashoffset: 0; } }
+@keyframes etuApparait { from { opacity: 0; } }
+
+/* Graphique en aires */
+.theme-etu .etu-aires { width: 100%; height: auto; display: block; overflow: visible; }
+.theme-etu .etu-grille { stroke: rgba(var(--glacier-rgb), .3); stroke-dasharray: 3 5; }
+.theme-etu .etu-axe { font-size: 10px; fill: var(--muted); font-family: inherit; }
+.theme-etu .etu-aires-fond { animation: etuApparait 1.2s var(--ease) .6s both; }
+.theme-etu .etu-aires-ligne { fill: none; stroke: var(--glacier-deep); stroke-width: 2.5; stroke-linecap: round; }
+.theme-etu .etu-point circle:not(.etu-point-zone) {
+  fill: var(--polar-2);
+  stroke: var(--glacier-deep);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .3s var(--ease-spring), fill .3s var(--ease);
+  animation: etuApparait .6s var(--ease) 1.4s both;
+}
+.theme-etu .etu-point-zone { fill: transparent; cursor: pointer; }
+.theme-etu .etu-point:hover circle:not(.etu-point-zone) { transform: scale(1.6); fill: var(--red); stroke: var(--polar-2); }
+
+/* Indicateurs clés (KPI) */
+.theme-etu .etu-kpi-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; min-height: 40px; }
+.theme-etu .etu-kpi-libelle { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.theme-etu .etu-kpi-icone {
+  width: 40px; height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--glacier-deep);
+  background: rgba(var(--glacier-rgb), .16);
+  transition: transform .4s var(--ease-spring), background-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu .etu-kpi-icone .etu-icone { width: 20px; height: 20px; }
+.theme-etu .etu-kpi:hover .etu-kpi-icone { transform: rotate(-8deg) scale(1.08); background: var(--red-tint); color: var(--red); }
+.theme-etu .etu-kpi-valeur { font-size: 2.5rem; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; margin: .4rem 0 .3rem; }
+.theme-etu .etu-kpi-valeur small { font-size: 1.1rem; font-weight: 700; color: var(--muted); margin-left: .15rem; }
+.theme-etu .etu-kpi-bas { font-size: .8rem; color: var(--muted); }
+.theme-etu .etu-spark { width: 110px; height: 38px; overflow: visible; }
+.theme-etu .etu-spark-aire { animation: etuApparait 1s var(--ease) .8s both; }
+.theme-etu .etu-delta {
+  display: inline-block;
+  padding: .1rem .5rem;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: .72rem;
+  background: rgba(var(--glacier-rgb), .18);
+  color: var(--glacier-deep);
+}
+.theme-etu .etu-delta-plus  { background: rgba(31, 160, 100, .14); color: #17794A; }
+.theme-etu .etu-delta-rouge { background: var(--red-tint); color: var(--red); }
+.theme-etu .etu-mini-barre { height: 6px; border-radius: 99px; background: rgba(var(--glacier-rgb), .2); overflow: hidden; margin-bottom: .55rem; }
+.theme-etu .etu-mini-barre span {
+  display: block; height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--glacier-deep), var(--glacier));
+  transform-origin: left;
+  animation: etuPousseX 1.4s var(--ease) .4s both;
+}
+@keyframes etuPousseX { from { transform: scaleX(0); } }
+
+/* Anneaux (complétude, affinité) */
+.theme-etu .etu-anneau { width: 132px; height: 132px; flex: 0 0 auto; }
+.theme-etu .etu-anneau-fond { fill: none; stroke: rgba(var(--glacier-rgb), .2); stroke-width: 12; }
+.theme-etu .etu-anneau-valeur {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 12;
+  stroke-linecap: round;
+  animation: etuAnneau 1.6s var(--ease) .3s both;
+}
+@keyframes etuAnneau { from { stroke-dashoffset: var(--c); } }
+.theme-etu .etu-anneau-chiffre { font-size: 30px; font-weight: 800; fill: var(--ink); letter-spacing: -.03em; font-family: inherit; }
+.theme-etu .etu-anneau-pct { font-size: 15px; fill: var(--muted); }
+.theme-etu .etu-anneau-legende { font-size: 10px; fill: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-family: inherit; }
+.theme-etu .etu-affinite .etu-anneau { width: 56px; height: 56px; }
+.theme-etu .etu-affinite .etu-anneau-chiffre { font-size: 36px; }
+.theme-etu .etu-affinite .etu-anneau-pct { font-size: 18px; }
+.theme-etu .etu-affinite .etu-anneau-fond,
+.theme-etu .etu-affinite .etu-anneau-valeur { stroke-width: 14; }
+
+/* Donut (marché) */
+.theme-etu .etu-donut { width: 150px; height: 150px; flex: 0 0 auto; }
+.theme-etu .etu-donut-part {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 18;
+  cursor: pointer;
+  transition: stroke-width .3s var(--ease);
+  animation: etuApparait .8s var(--ease) both;
+  animation-delay: calc(.3s + var(--i, 0) * .15s);
+}
+.theme-etu .etu-donut-part:hover { stroke-width: 24; }
+.theme-etu .etu-legende { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; font-size: .88rem; }
+.theme-etu .etu-legende strong { margin-left: .3rem; }
+.theme-etu .etu-puce { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: currentColor; margin-right: .5rem; }
+.theme-etu .etu-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.theme-etu .etu-chiffres > div {
+  padding: .8rem .9rem;
+  border-radius: 14px;
+  background: var(--surf);
+  border: 1px solid rgba(var(--glacier-rgb), .25);
+  transition: transform .35s var(--ease), background-color .3s var(--ease);
+}
+.theme-etu .etu-chiffres > div:hover { transform: translateY(-3px); background: var(--surf-hi); }
+.theme-etu .etu-chiffres strong { display: block; font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; }
+.theme-etu .etu-chiffres span { font-size: .72rem; color: var(--muted); }
+
+/* Entonnoir des candidatures */
+.theme-etu .etu-etape { margin-bottom: .95rem; }
+.theme-etu .etu-etape-texte { display: flex; justify-content: space-between; font-size: .88rem; margin-bottom: .35rem; }
+.theme-etu .etu-etape-texte small { color: var(--muted); font-weight: 600; margin-left: .3rem; }
+.theme-etu .etu-etape-piste { height: 14px; border-radius: 99px; background: rgba(var(--glacier-rgb), .14); overflow: hidden; }
+.theme-etu .etu-etape-piste span {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: var(--w);
+  border-radius: 99px;
+  background: currentColor;
+  overflow: hidden;
+  animation: etuLargeur 1.3s var(--ease) both;
+  animation-delay: calc(.2s + var(--i, 0) * .15s);
+}
+.theme-etu .etu-etape-piste span::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .10), transparent);
+  transform: translateX(-100%);
+  animation: etuReflet 3s var(--ease) 1.5s infinite;
+}
+@keyframes etuLargeur { from { width: 0; } }
+.theme-etu .etu-statuts { display: flex; flex-wrap: wrap; gap: .6rem 1rem; }
+
+/* Compétences demandées */
+.theme-etu .etu-competences { list-style: none; padding: 0; margin: 0 0 .8rem; display: grid; gap: .7rem; }
+.theme-etu .etu-competences li {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 1.3fr auto auto;
+  align-items: center;
+  gap: .75rem;
+  font-size: .85rem;
+}
+.theme-etu .etu-competence-nom { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-etu .etu-competence-piste { height: 8px; border-radius: 99px; background: rgba(var(--glacier-rgb), .15); overflow: hidden; }
+.theme-etu .etu-competence-piste span {
+  display: block; height: 100%; width: var(--w);
+  border-radius: 99px;
+  animation: etuLargeur 1.2s var(--ease) both;
+  animation-delay: calc(.2s + var(--i, 0) * .1s);
+}
+.theme-etu .etu-acquise .etu-competence-piste span   { background: linear-gradient(90deg, var(--glacier-deep), var(--glacier)); }
+.theme-etu .etu-manquante .etu-competence-piste span { background: linear-gradient(90deg, var(--red), var(--red-2)); }
+.theme-etu .etu-competence-n { font-size: .75rem; color: var(--muted); }
+.theme-etu .etu-competence-etat { font-size: .68rem; font-weight: 700; padding: .15rem .55rem; border-radius: 99px; }
+.theme-etu .etu-acquise .etu-competence-etat   { background: rgba(var(--glacier-rgb), .12); color: var(--glacier-deep); }
+.theme-etu .etu-manquante .etu-competence-etat { background: var(--red-tint); color: var(--red); }
+
+/* Offres qui me correspondent */
+.theme-etu .etu-offres-liste { display: grid; gap: .4rem; }
+.theme-etu .etu-offre-ligne {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .65rem .8rem;
+  border-radius: 16px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color .35s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease);
+}
+.theme-etu .etu-offre-ligne:hover { background: var(--surf-hi); transform: translateX(4px); box-shadow: var(--shadow); color: var(--ink); }
+.theme-etu .etu-offre-logo {
+  flex: 0 0 auto;
+  width: 46px; height: 46px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--glacier-deep), var(--glacier));
+  transition: transform .4s var(--ease-spring);
+}
+.theme-etu .etu-offre-ligne:hover .etu-offre-logo { transform: rotate(-6deg) scale(1.06); }
+.theme-etu .etu-offre-infos { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.theme-etu .etu-offre-infos strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-etu .etu-offre-infos small { color: var(--muted); }
+
+/* Échéances */
+.theme-etu .etu-echeances { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
+.theme-etu .etu-echeances li { display: grid; grid-template-columns: auto 1fr; column-gap: .8rem; align-items: center; }
+.theme-etu .etu-echeances small { grid-column: 2; }
+.theme-etu .etu-compte {
+  grid-row: span 2;
+  min-width: 52px;
+  padding: .45rem .5rem;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 800;
+  font-size: .85rem;
+  color: var(--glacier-deep);
+  background: rgba(var(--glacier-rgb), .18);
+}
+.theme-etu .etu-compte.etu-urgent { color: #fff; background: linear-gradient(135deg, var(--red), var(--red-2)); }
+
+/* Activité récente : frise verticale */
+.theme-etu .etu-frise { list-style: none; padding: 0 0 0 1.4rem; margin: 0; position: relative; display: grid; gap: .9rem; }
+.theme-etu .etu-frise::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: rgba(var(--glacier-rgb), .3); border-radius: 2px; }
+.theme-etu .etu-frise li { position: relative; display: flex; flex-direction: column; font-size: .85rem; }
+.theme-etu .etu-frise li::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.4rem + 1px); top: 5px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--glacier);
+  box-shadow: 0 0 0 3px var(--polar);
+}
+.theme-etu .etu-frise-envoi::before  { background: var(--glacier-deep) !important; }
+.theme-etu .etu-frise-favori::before { background: var(--red) !important; }
+.theme-etu .etu-frise span { color: var(--muted); font-size: .78rem; }
+.theme-etu .etu-frise small { color: var(--muted); font-size: .72rem; }
+
+/* Liste « pour être plus visible » et rappel de notifications */
+.theme-etu .etu-a-faire { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; font-size: .88rem; }
+.theme-etu .etu-a-faire li::before { content: "→ "; color: var(--red); font-weight: 700; }
+.theme-etu .etu-rappel {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .45rem .8rem;
+  border-radius: 12px;
+  font-size: .82rem;
+  font-weight: 650;
+  color: var(--red) !important;
+  background: var(--red-tint) !important;
+  text-decoration: none;
+}
+.theme-etu .etu-rappel .etu-icone { width: 18px; height: 18px; }
+
+/* ---------- 15. Apparition des blocs ---------- */
+/* Les blocs n'apparaissent en fondu que si etudiant.js tourne (classe .etu-js sur <html>) :
+   sans JavaScript, tout reste visible. */
+.etu-js .theme-etu .etu-revele {
+  opacity: 0;
+  transform: translateY(18px) scale(.985);
+  filter: blur(4px);
+  transition:
+    opacity .7s var(--ease),
+    transform .8s var(--ease),
+    filter .7s var(--ease);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.etu-js .theme-etu .etu-revele.etu-visible {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+/* Après l'apparition, etudiant.js retire .etu-revele : les cartes retrouvent leurs transitions de survol. */
+
+/* Fondu de sortie quand on change de page (navigateurs sans View Transitions) */
+.theme-etu.etu-sortie main { opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
+
+/* ---------- 16. Transition entre les pages (Chrome, Edge, Safari récents) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: etuPageSort .28s var(--ease) both; }
+::view-transition-new(root) { animation: etuPageEntre .5s var(--ease) both; }
+@keyframes etuPageSort  { to   { opacity: 0; transform: translateY(-8px); filter: blur(6px); } }
+@keyframes etuPageEntre { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
+
+/* ---------- 17. Halo qui suit le curseur (souris uniquement) ---------- */
+.etu-curseur {
+  position: fixed;
+  top: 0; left: 0;
+  width: 34px; height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(var(--glacier-rgb), .45);
+  background: rgba(var(--glacier-rgb), .12);
+  pointer-events: none;
+  z-index: 2000;
+  opacity: 0;
+  transition: width .35s var(--ease), height .35s var(--ease), margin .35s var(--ease),
+              background-color .35s var(--ease), border-color .35s var(--ease), opacity .3s;
+}
+.etu-curseur.etu-actif { opacity: 1; }
+/* Sur un élément cliquable, le halo grossit et prend la couleur d'accent */
+.etu-curseur.etu-survol {
+  width: 56px; height: 56px;
+  margin: -28px 0 0 -28px;
+  border-color: rgba(var(--accent-rgb), .45);
+  background: rgba(var(--accent-rgb), .07);
+}
+
+/* ---------- 18. Accessibilité : respecter « réduire les animations » ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .theme-etu *, .theme-etu *::before, .theme-etu *::after,
+  .theme-etu::before, .theme-etu::after {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+  }
+  .etu-js .theme-etu .etu-revele { opacity: 1; transform: none; filter: none; }
+  .etu-curseur { display: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+
+/* ============================================================================
+ * 19. THÈME ARDOISE (v2) : sombre, façon maquette « Pinea »
+ *     Cette section vient en dernier : elle remplace les réglages clairs ci-dessus.
+ * ========================================================================== */
+
+/* ---- Fond : dégradé ardoise + halo bleu pâle + givre (texture SVG intégrée, aucune image externe) ---- */
+.theme-etu {
+  background:
+    radial-gradient(900px circle at 78% 8%, rgba(var(--halo-rgb), .55), transparent 62%),
+    radial-gradient(700px circle at 10% 95%, rgba(var(--halo2-rgb), .55), transparent 60%),
+    linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%);
+  background-attachment: fixed;
+}
+.theme-etu::before {
+  background: radial-gradient(circle, rgba(var(--halo-rgb), .22), transparent 65%);
+  width: 55vw; height: 55vw; top: -15vw; right: -10vw;
+}
+.theme-etu::after {
+  /* Givre : bruit fractal très léger par-dessus tout le fond */
+  inset: 0; width: auto; height: auto; border-radius: 0; filter: none; bottom: 0; left: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  opacity: .07;
+  animation: none;
+  mix-blend-mode: screen;
+}
+.theme-etu ::-webkit-scrollbar-thumb { border-color: var(--polar); background: rgba(var(--glacier-rgb), .35); }
+.theme-etu main > h1, .theme-etu main > .h3 {
+  background: linear-gradient(100deg, #fff 30%, var(--glacier));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.theme-etu .etu-accent { color: var(--accent); }
+
+/* ---- Barre latérale flottante, isolée, centrée verticalement ---- */
+.theme-etu { --rail: 64px; --rail-ouvert: 232px; padding-left: calc(var(--rail) + 44px); }
+.theme-etu .etu-sidebar {
+  top: 50%; bottom: auto; left: 16px;
+  height: auto; max-height: calc(100dvh - 32px);
+  transform: translateY(-50%);
+  padding: 10px;
+  background: rgba(var(--surf-rgb), .70);
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 24px;
+  box-shadow: 0 24px 50px -20px rgba(5, 10, 18, .8), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.theme-etu .etu-sidebar:hover, .theme-etu .etu-sidebar:focus-within {
+  background: rgba(var(--surf-hi-rgb), .88);
+  box-shadow: 0 30px 60px -20px rgba(5, 10, 18, .9), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.theme-etu .etu-sidebar-nav { gap: 6px; overflow: visible; }
+.theme-etu .etu-lien { min-height: 44px; padding: 0 13px; color: var(--glacier-deep); }
+.theme-etu .etu-lien:hover { background: rgba(var(--glacier-rgb), .14); color: #fff; }
+.theme-etu .etu-lien.active { background: rgba(var(--accent-rgb), .16); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .28); }
+.theme-etu .etu-lien.active::before { left: -10px; background: var(--accent); }
+.theme-etu .etu-separateur { display: block; height: 1px; margin: 4px 8px; background: rgba(255, 255, 255, .09); }
+.theme-etu .etu-deconnexion { color: var(--danger); width: 100%; }
+.theme-etu .etu-deconnexion:hover { background: rgba(255, 122, 138, .14); color: var(--danger); }
+.theme-etu .etu-pastille { background: var(--danger); color: #1b0b0e; left: 26px; top: 4px; }
+
+/* ---- Barre du haut : trois pilules (marque, recherche, compte) ---- */
+.theme-etu .etu-topbar {
+  position: relative; top: auto; margin-top: 14px;
+  padding: 0; gap: .8rem;
+  background: none; border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-radius: 0;
+}
+.theme-etu .etu-marque, .theme-etu .etu-fil, .theme-etu .etu-profil-pilule, .theme-etu .etu-rond {
+  background: var(--surf);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+}
+.theme-etu .etu-marque {
+  display: flex; align-items: center; gap: .65rem;
+  height: 48px; padding: 0 18px 0 8px;
+  border-radius: 99px; color: #fff; text-decoration: none;
+  transition: transform .35s var(--ease-spring);
+}
+.theme-etu .etu-marque:hover { transform: translateY(-2px); color: #fff; }
+.theme-etu .etu-marque { padding: 0 20px 0 18px; }
+.theme-etu .etu-logo-long { display: block; height: 18px; width: auto; }
+.theme-etu .etu-logo-court { display: none; height: 26px; width: auto; }
+.theme-etu .etu-recherche { max-width: 520px; margin-left: 0; flex: 1 1 320px; }
+.theme-etu .etu-recherche input {
+  height: 48px; border-radius: 99px; padding-left: 3rem;
+  background: var(--surf); border: 1px solid var(--glass-border); color: #fff;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}
+.theme-etu .etu-recherche input::placeholder { color: var(--muted); }
+.theme-etu .etu-recherche input:focus { background: var(--surf-hi); border-color: var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .18), var(--shadow); }
+.theme-etu .etu-recherche .etu-icone { left: 18px; color: var(--glacier); }
+.theme-etu .etu-fil { height: 48px; padding: 0 18px; border-radius: 99px; align-items: center; }
+.theme-etu .etu-fil strong { color: var(--glacier-deep); font-weight: 650; }
+.theme-etu .etu-topbar-actions { margin-left: auto; gap: .7rem; }
+.theme-etu .etu-rond { width: 48px; height: 48px; color: var(--glacier-deep); }
+.theme-etu .etu-rond:hover { background: var(--surf-hi); color: var(--accent); }
+.theme-etu .etu-point-rouge { background: var(--danger); box-shadow: 0 0 0 2px var(--polar-2); }
+.theme-etu .etu-profil-pilule {
+  display: flex; align-items: center; gap: .65rem;
+  height: 48px; padding: 0 16px 0 5px; border-radius: 99px;
+  color: #fff; text-decoration: none;
+  transition: transform .35s var(--ease-spring), background-color .3s var(--ease);
+}
+.theme-etu .etu-profil-pilule:hover { transform: translateY(-2px); background: var(--surf-hi); color: #fff; }
+.theme-etu .etu-profil-pilule .etu-avatar { width: 38px; height: 38px; box-shadow: none; }
+.theme-etu .etu-profil-nom { display: flex; flex-direction: column; line-height: 1.15; }
+.theme-etu .etu-profil-nom strong { font-size: .82rem; font-weight: 650; }
+.theme-etu .etu-profil-nom small { font-size: .68rem; color: var(--muted); }
+.theme-etu .etu-avatar { color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.theme-etu .etu-main { padding: 18px 0 28px; }
+@media (max-width: 991.98px) { .theme-etu .etu-fil, .theme-etu .etu-profil-nom { display: none; } }
+@media (max-width: 575.98px) {
+  .theme-etu .etu-logo-long { display: none; }
+  .theme-etu .etu-logo-court { display: block; }
+  .theme-etu .etu-marque { padding: 0 14px; }
+}
+@media (max-width: 767.98px) {
+  .theme-etu .etu-sidebar, .theme-etu .etu-sidebar:hover, .theme-etu .etu-sidebar:focus-within { top: auto; transform: none; }
+  .theme-etu .etu-sidebar-nav { flex-direction: row; overflow-x: auto; }
+  .theme-etu .etu-separateur { display: none; }
+}
+
+/* ---- Boutons, formulaires et composants Bootstrap en sombre ---- */
+.theme-etu .btn-primary {
+  --bs-btn-color: var(--on-accent); --bs-btn-hover-color: var(--on-accent); --bs-btn-active-color: var(--on-accent);
+  color: var(--on-accent); font-weight: 650;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 24px -12px rgba(var(--accent-rgb), .8);
+}
+.theme-etu .btn-primary:hover, .theme-etu .btn-primary:focus-visible { color: var(--on-accent); background: linear-gradient(135deg, #C2E1FF, var(--accent)); }
+.theme-etu .btn-success { --bs-btn-color: var(--on-accent); --bs-btn-hover-color: var(--on-accent); color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.theme-etu .btn-success:hover { color: var(--on-accent); background: linear-gradient(135deg, #C2E1FF, var(--accent)); }
+.theme-etu .btn-outline-secondary, .theme-etu .btn-secondary, .theme-etu .btn-light, .theme-etu .btn-outline-primary {
+  --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff;
+  color: #fff; background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .22);
+}
+.theme-etu .btn-outline-secondary:hover, .theme-etu .btn-secondary:hover, .theme-etu .btn-light:hover, .theme-etu .btn-outline-primary:hover { background: rgba(255, 255, 255, .14); border-color: var(--accent); color: #fff; }
+.theme-etu .btn-outline-danger, .theme-etu .btn-danger {
+  --bs-btn-color: var(--danger); --bs-btn-border-color: rgba(255, 122, 138, .5);
+  --bs-btn-hover-color: #1b0b0e; --bs-btn-hover-bg: var(--danger); --bs-btn-hover-border-color: var(--danger);
+  color: var(--danger); background: transparent;
+}
+.theme-etu .btn-danger { color: #1b0b0e; background: var(--danger); }
+.theme-etu .btn-outline-danger:hover, .theme-etu .btn-danger:hover { background: var(--danger); color: #1b0b0e; box-shadow: 0 12px 24px -12px rgba(255, 122, 138, .6); }
+.theme-etu .form-control, .theme-etu .form-select, .theme-etu textarea.form-control {
+  color: #fff; background-color: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16);
+}
+.theme-etu .form-select { --bs-form-select-bg-img: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='%23C4D9F0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/></svg>"); }
+.theme-etu .form-control::placeholder { color: var(--muted); }
+.theme-etu .form-control:focus, .theme-etu .form-select:focus { color: #fff; background-color: rgba(255, 255, 255, .10); border-color: var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .18); }
+.theme-etu .form-select option { color: #10202F; background: #fff; }
+.theme-etu .form-control:disabled, .theme-etu .form-control[readonly] { background-color: rgba(255, 255, 255, .03); color: var(--muted); }
+.theme-etu .form-check-input { background-color: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .3); }
+.theme-etu .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.theme-etu .form-label, .theme-etu legend { color: var(--glacier-deep); }
+.theme-etu .form-text { color: var(--muted); }
+.theme-etu .input-group-text { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); color: var(--glacier-deep); }
+.theme-etu .card { color: var(--ink); }
+.theme-etu .card-header { background: rgba(255, 255, 255, .04); }
+.theme-etu .table { --bs-table-color: var(--ink); --bs-table-hover-bg: rgba(255, 255, 255, .05); --bs-table-striped-bg: rgba(255, 255, 255, .03); }
+.theme-etu .list-group-item { background: transparent; color: var(--ink); }
+.theme-etu .list-group-item:hover { background: rgba(255, 255, 255, .06); }
+.theme-etu .page-link { background: var(--surf); color: var(--glacier-deep); border-color: rgba(255, 255, 255, .12); }
+.theme-etu .page-link:hover { background: var(--surf-hi); color: var(--accent); }
+.theme-etu .page-item.active .page-link { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.theme-etu .page-item.disabled .page-link { background: transparent; color: var(--muted); }
+.theme-etu .nav-tabs .nav-link { color: var(--glacier-deep); }
+.theme-etu .nav-tabs .nav-link.active { background: var(--surf-hi); color: var(--accent); }
+.theme-etu .alert { color: var(--ink); background: var(--surf); border-color: rgba(255, 255, 255, .14); }
+.theme-etu .alert-success { background: rgba(120, 220, 170, .12); border-color: rgba(120, 220, 170, .35); }
+.theme-etu .alert-danger { background: rgba(255, 122, 138, .12); border-color: rgba(255, 122, 138, .4); }
+.theme-etu .alert-warning { background: rgba(255, 205, 110, .12); border-color: rgba(255, 205, 110, .4); }
+.theme-etu .alert-info, .theme-etu .alert-light { background: rgba(var(--accent-rgb), .10); border-color: rgba(var(--accent-rgb), .3); }
+.theme-etu .modal-content { background: #2A3442; color: var(--ink); }
+.theme-etu .progress { background: rgba(255, 255, 255, .10); }
+.theme-etu main .badge.bg-secondary { background: rgba(255, 255, 255, .10) !important; color: var(--glacier-deep) !important; border-color: rgba(255, 255, 255, .2); }
+.theme-etu main .badge.bg-primary   { background: rgba(var(--accent-rgb), .16) !important; color: var(--accent) !important; border-color: rgba(var(--accent-rgb), .35); }
+.theme-etu main .badge.bg-info      { background: rgba(var(--glacier-rgb), .18) !important; color: var(--glacier-deep) !important; border-color: rgba(var(--glacier-rgb), .4); }
+.theme-etu main .badge.bg-light     { background: rgba(255, 255, 255, .08) !important; color: var(--glacier-deep) !important; border-color: rgba(255, 255, 255, .18); }
+.theme-etu main .badge.bg-dark      { background: rgba(255, 255, 255, .06) !important; color: var(--muted) !important; border-color: rgba(255, 255, 255, .14); }
+.theme-etu main .badge.bg-success   { background: rgba(120, 220, 170, .16) !important; color: #8FE3B8 !important; border-color: rgba(120, 220, 170, .4); }
+.theme-etu main .badge.bg-warning   { background: rgba(255, 205, 110, .16) !important; color: #FFD58A !important; border-color: rgba(255, 205, 110, .4); }
+.theme-etu main .badge.bg-danger    { background: rgba(255, 122, 138, .16) !important; color: var(--danger) !important; border-color: rgba(255, 122, 138, .4); }
+.theme-etu .text-bg-light { background: rgba(255, 255, 255, .08) !important; color: var(--ink) !important; }
+.theme-etu .etu-offre-logo { color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.theme-etu .etu-compte.etu-urgent { color: #1b0b0e; background: linear-gradient(135deg, var(--danger), #FFA0AB); }
+.theme-etu .etu-c-rouge { color: var(--danger); }
+.theme-etu .etu-c-accent { color: var(--accent); }
+.theme-etu .etu-c-sombre { color: rgba(255, 255, 255, .22); }
+.theme-etu .etu-donut-part { stroke: currentColor; }
+.theme-etu .etu-aires-ligne { stroke: var(--accent); }
+.theme-etu .etu-point circle:not(.etu-point-zone) { stroke: var(--accent); }
+.theme-etu .etu-anneau-fond { stroke: rgba(255, 255, 255, .10); }
+.theme-etu .etu-grille { stroke: rgba(255, 255, 255, .12); }
+.theme-etu .etu-hero { background: var(--surf); border: 1px solid var(--glass-border); color: var(--ink); }
+.theme-etu footer { color: var(--muted); }
+
+/* ============================================================================
+ * 20. TABLEAU DE BORD : une seule page, sans défilement
+ * ========================================================================== */
+/* Pas de défilement ni de pied de page sur le tableau de bord (écrans assez grands seulement) */
+@media (min-width: 1200px) and (min-height: 640px) {
+  .theme-etu:has(.etu-dash) { height: 100dvh; overflow: hidden; }
+  .theme-etu:has(.etu-dash) footer { display: none; }
+  .theme-etu:has(.etu-dash) .etu-main { padding: 16px 0 20px; display: flex; flex-direction: column; min-height: 0; }
+  .etu-dash { flex: 1; min-height: 0; }
+}
+.etu-dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 400px);
+  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* Panneau de verre sombre (carte du tableau de bord) */
+.theme-etu .etu-panneau {
+  position: relative;
+  min-height: 0; min-width: 0;
+  display: flex; flex-direction: column;
+  padding: 16px 18px;
+  overflow: hidden;
+  background: var(--surf);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
+  transition: transform .5s var(--ease), border-color .4s var(--ease), box-shadow .5s var(--ease);
+}
+.theme-etu .etu-panneau:hover { border-color: rgba(var(--accent-rgb), .28); box-shadow: var(--shadow-hover), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.theme-etu .etu-panneau-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: .8rem; margin-bottom: .6rem; }
+.theme-etu .etu-panneau-tete h2 { margin: 0; font-size: .95rem; font-weight: 650; letter-spacing: -.005em; color: #fff; text-transform: none; }
+.theme-etu .etu-panneau-tete p { margin: .1rem 0 0; font-size: .72rem; color: var(--muted); }
+.theme-etu .etu-rond-mini {
+  flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--glacier-deep);
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12);
+  transition: transform .35s var(--ease-spring), background-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu .etu-rond-mini .etu-icone { width: 15px; height: 15px; }
+.theme-etu .etu-rond-mini:hover { transform: translate(2px, -2px) scale(1.08); background: var(--accent); color: var(--on-accent); }
+
+/* ---- Zone d'accueil ---- */
+.etu-scene {
+  grid-column: 1; grid-row: 1;
+  position: relative; overflow: hidden; min-height: 0;
+  border-radius: 26px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(500px circle at 80% 10%, rgba(var(--glacier-rgb), .22), transparent 60%),
+    radial-gradient(420px circle at 30% 100%, rgba(var(--halo2-rgb), .25), transparent 60%),
+    linear-gradient(135deg, rgba(var(--surf-hi-rgb), .55), rgba(var(--surf-hi-rgb), .55));
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .08);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.etu-scene::after {  /* givre sur la zone d'accueil */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .10; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='turbulence' baseFrequency='.02 .09' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.35'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+}
+.etu-scene-mot {
+  position: absolute; left: 3%; bottom: -6%;
+  font-size: clamp(5rem, 14vw, 13rem); font-weight: 800; letter-spacing: -.05em; line-height: 1;
+  color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .10);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10), transparent 80%); -webkit-background-clip: text; background-clip: text;
+  user-select: none; pointer-events: none;
+}
+.etu-scene-texte { position: relative; z-index: 1; padding: clamp(18px, 3vw, 36px); max-width: 52%; }
+.theme-etu .etu-surtitre { margin: 0 0 .5rem; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--glacier); }
+.theme-etu .etu-titre { margin: 0 0 .4rem; font-size: clamp(1.9rem, 3.4vw, 3rem); font-weight: 750; letter-spacing: -.03em; line-height: 1.05; color: #fff; -webkit-text-fill-color: #fff; background: none; }
+.theme-etu .etu-titre .etu-accent { color: var(--accent); -webkit-text-fill-color: var(--accent); }
+.theme-etu .etu-soustitre { margin: 0 0 1.1rem; color: var(--glacier-deep); }
+
+/* Bloc d'indicateurs à droite : 4 tuiles + bannière. Il reste compact, le reste de la zone reste vide. */
+.etu-tuiles {
+  position: absolute; z-index: 2;
+  right: clamp(18px, 3vw, 36px); top: 50%; translate: 0 -50%;
+  width: clamp(250px, 24vw, 310px);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.etu-tuiles-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.etu-tuile, .etu-tuile-alerte {
+  text-decoration: none; color: var(--ink);
+  background: rgba(var(--surf-rgb), .55);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .14);
+  transition: background-color .3s var(--ease), border-color .3s var(--ease), translate .3s var(--ease);
+}
+.etu-tuile { display: flex; flex-direction: column; justify-content: center; gap: .15rem; padding: .7rem .9rem; border-radius: 14px; }
+.etu-tuile strong { font-size: 1.55rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--accent); }
+.etu-tuile span { font-size: .74rem; line-height: 1.25; color: var(--glacier-deep); }
+.etu-tuile:hover { background: rgba(var(--surf-hi-rgb), .8); border-color: var(--accent); translate: 0 -2px; color: var(--ink); }
+.etu-tuile-alerte {
+  display: flex; align-items: center; gap: .55rem; padding: .6rem .85rem; border-radius: 14px;
+  font-size: .76rem; font-weight: 550; line-height: 1.25;
+  background: rgba(120, 220, 170, .14); border-color: rgba(120, 220, 170, .45); color: #B4F0D0;
+}
+.etu-tuile-alerte i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #8FE3B8; box-shadow: 0 0 0 4px rgba(143, 227, 184, .2); animation: etuPouls 2.4s ease-in-out infinite; }
+.etu-tuile-alerte b { margin-left: auto; flex: none; color: #8FE3B8; font-weight: 700; }
+.etu-tuile-alerte:hover { background: rgba(120, 220, 170, .22); border-color: #8FE3B8; translate: 0 -2px; color: #B4F0D0; }
+
+/* ---- Rangée du bas ---- */
+.etu-bas { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.6fr); gap: 16px; min-height: 0; }
+
+/* Mix des candidatures */
+.etu-mix-corps { flex: 1; min-height: 0; display: flex; align-items: center; gap: 1rem; }
+.etu-mix .etu-donut { height: 100%; max-height: 210px; width: auto; aspect-ratio: 1; flex: 0 0 auto; color: var(--accent); }
+.etu-mix-corps { justify-content: space-around; padding-bottom: .4rem; }
+.etu-legende { max-width: 190px; gap: .9rem; font-size: .82rem; }
+.theme-etu .etu-mix .etu-donut-part { stroke-width: 12; fill: none; }
+.theme-etu .etu-mix .etu-anneau-chiffre { font-size: 30px; }
+.theme-etu .etu-mix .etu-anneau-legende { font-size: 7px; letter-spacing: .1em; }
+.etu-legende { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: .55rem; font-size: .78rem; }
+.etu-legende li { display: grid; grid-template-columns: auto 1fr auto; gap: .55rem; align-items: center; color: var(--glacier-deep); }
+.etu-legende i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.etu-legende b { color: #fff; font-weight: 700; }
+.etu-leg-glacier { --c: var(--glacier); } .etu-leg-accent { --c: var(--accent); } .etu-leg-sombre { --c: rgba(255, 255, 255, .28); }
+.etu-legende i { background: var(--c); }
+
+/* Histogramme d'activité : barres HTML, bascule 14 jours / 12 semaines sans JavaScript */
+.etu-activite { position: relative; }
+.etu-bascule { position: absolute; opacity: 0; pointer-events: none; }
+.etu-onglets { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .10); }
+.etu-onglets label { margin: 0; padding: .28rem .8rem; border-radius: 99px; font-size: .7rem; font-weight: 650; color: var(--muted); cursor: pointer; transition: background-color .3s var(--ease), color .3s var(--ease); }
+.etu-onglets label:hover { color: #fff; }
+.etu-histo-vue { flex: 1; min-height: 0; display: none; }
+#etu-p-sem:checked ~ .etu-vue-sem, #etu-p-jour:checked ~ .etu-vue-jour { display: flex; animation: etuApparait .5s var(--ease); }
+#etu-p-sem:checked ~ .etu-panneau-tete label[for="etu-p-sem"], #etu-p-jour:checked ~ .etu-panneau-tete label[for="etu-p-jour"] { background: var(--accent); color: var(--on-accent); }
+#etu-p-sem:focus-visible ~ .etu-panneau-tete .etu-onglets, #etu-p-jour:focus-visible ~ .etu-panneau-tete .etu-onglets { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .4); }
+.etu-histo { flex: 1; min-width: 0; display: grid; grid-template-columns: 26px 1fr; grid-template-rows: 1fr auto; column-gap: 8px; row-gap: 6px; }
+.etu-histo-axe { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: .62rem; color: var(--muted); }
+.etu-histo-axe span { line-height: 0; }
+.etu-histo-barres {
+  display: flex; align-items: flex-end; gap: clamp(4px, 1vw, 12px); padding: 0 4px; min-height: 60px;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .09) 0 1px, transparent 1px calc(25% - .25px));
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+.etu-barre {
+  position: relative; flex: 1; height: var(--h); min-height: 3px; max-width: 34px; margin: 0 auto;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .12));
+  transform-origin: bottom; animation: etuPousse .9s var(--ease) calc(var(--i) * 45ms) backwards;
+  transition: background .3s var(--ease), transform .3s var(--ease);
+}
+.etu-barre-max { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .5)); }
+.etu-barre-dernier { background: linear-gradient(180deg, var(--accent), var(--accent-2)); box-shadow: 0 0 22px -4px rgba(var(--accent-rgb), .7); }
+.etu-barre:hover { transform: scaleY(1.04); background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+.etu-barre-valeur { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; font-size: .66rem; font-weight: 700; color: #fff; opacity: 0; transition: opacity .25s var(--ease); }
+.etu-barre:hover .etu-barre-valeur, .etu-barre-dernier .etu-barre-valeur { opacity: 1; }
+.etu-histo-dates { grid-column: 2; display: flex; gap: clamp(4px, 1vw, 12px); padding: 0 4px; font-size: .6rem; color: var(--muted); }
+.etu-histo-dates span { flex: 1; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; }
+@keyframes etuPousse { from { transform: scaleY(0); opacity: 0; } }
+
+/* ---- Colonne de droite : les panneaux arrivent par la droite puis flottent ---- */
+.etu-droite { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.etu-droite .etu-panneau:nth-child(1) { flex: 0 0 auto; }
+.etu-droite .etu-panneau:nth-child(2) { flex: 0 0 auto; }
+.etu-droite .etu-messages { flex: 1; }
+.etu-vient-droite {
+  animation: etuVientDroite 1s var(--ease) calc(var(--i) * .14s) backwards, etuFlotte 8s ease-in-out calc(1.2s + var(--i) * .9s) infinite;
+}
+.etu-vient-bas { animation: etuVientBas .9s var(--ease) calc(.3s + var(--i) * .12s) backwards; }
+@keyframes etuVientDroite { from { opacity: 0; translate: 90px 0; filter: blur(6px); } }
+@keyframes etuVientBas { from { opacity: 0; translate: 0 40px; filter: blur(6px); } }
+.etu-scene { animation: etuVientBas .9s var(--ease) backwards; }
+
+/* Vue d'ensemble : 4 tuiles */
+.etu-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.etu-kpi {
+  display: flex; flex-direction: column; gap: .15rem; min-width: 0; padding: .7rem .8rem;
+  border-radius: 16px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08);
+  transition: background-color .3s var(--ease), transform .4s var(--ease);
+}
+.etu-kpi:hover { background: rgba(255, 255, 255, .11); transform: translateY(-3px); }
+.etu-kpi-lib { font-size: .68rem; color: var(--muted); }
+.etu-kpi strong { font-size: clamp(1.5rem, 2.3vw, 2.1rem); font-weight: 750; letter-spacing: -.03em; line-height: 1.05; color: #fff; }
+.etu-chip { align-self: flex-start; font-style: normal; font-size: .62rem; font-weight: 650; padding: .15rem .55rem; border-radius: 99px; color: var(--accent); background: rgba(var(--accent-rgb), .14); border: 1px solid rgba(var(--accent-rgb), .25); white-space: nowrap; }
+.etu-jauge { width: 100%; max-width: 110px; height: auto; margin: 0 auto -.1rem; }
+.theme-etu .etu-jauge-fond { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 7; stroke-linecap: round; }
+.theme-etu .etu-jauge-valeur { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; animation: etuJauge 1.4s var(--ease) .4s backwards; }
+@keyframes etuJauge { from { stroke-dasharray: 0 100; } }
+.theme-etu .etu-jauge-chiffre { font-size: 17px; font-weight: 800; fill: #fff; font-family: inherit; }
+.etu-kpi-jauge .etu-chip { align-self: center; }
+
+/* Récapitulatif de la semaine : barres à 10 segments */
+.etu-recap { margin-top: .55rem; }
+.etu-recap-tete { display: flex; justify-content: space-between; font-size: .74rem; color: var(--glacier-deep); margin-bottom: .3rem; }
+.etu-recap-tete b { color: #fff; }
+.etu-segments { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.etu-segments i { height: 9px; border-radius: 4px; background: rgba(255, 255, 255, .10); }
+.etu-segments i.plein { background: linear-gradient(90deg, var(--accent-2), var(--accent)); animation: etuApparait .5s var(--ease) calc(.5s + var(--k) * 60ms) backwards; }
+
+/* Messages récents */
+.etu-vide { margin: auto 0; font-size: .78rem; color: var(--muted); text-align: center; }
+.etu-message { display: flex; gap: .7rem; align-items: center; padding: .55rem .6rem; margin: 0 -.6rem; border-radius: 14px; color: var(--glacier-deep); text-decoration: none; transition: background-color .3s var(--ease), transform .3s var(--ease); }
+.etu-message:hover { background: rgba(255, 255, 255, .07); transform: translateX(3px); color: #fff; }
+.etu-avatar-mini { flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: .68rem; font-weight: 750; color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.etu-message-corps { min-width: 0; display: flex; flex-direction: column; font-size: .74rem; line-height: 1.3; }
+.etu-message-corps strong { color: #fff; font-size: .78rem; font-weight: 650; }
+.etu-message-corps strong small { color: var(--muted); font-weight: 450; margin-left: .35rem; }
+.etu-message-corps > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etu-message.non-lu .etu-message-corps > span { color: #fff; }
+.etu-message.non-lu::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+
+/* Écrans courts : on resserre pour que tout reste sur un écran */
+.etu-legende li span { white-space: nowrap; }
+.etu-messages .etu-message:nth-of-type(n+2) { display: flex; }
+@media (min-width: 1200px) and (max-width: 1799.98px) { .etu-mix .etu-donut { max-height: 130px; } .etu-mix-corps { gap: .5rem; justify-content: flex-start; } .etu-legende { min-width: 0; gap: .6rem; font-size: .74rem; } }
+@media (min-width: 1200px) and (max-height: 899.98px) {
+  .etu-messages .etu-message:nth-of-type(n+4) { display: none; }
+  .theme-etu .etu-panneau { padding: 13px 16px; }
+  .etu-kpi { padding: .5rem .7rem; }
+  .etu-kpi strong { font-size: 1.5rem; }
+  .etu-jauge { max-width: 84px; }
+  .etu-droite, .etu-dash, .etu-bas { gap: 12px; }
+}
+@media (min-width: 1200px) and (max-height: 799.98px) {
+  .etu-messages .etu-message:nth-of-type(n+2) { display: none; }
+  .etu-recap { margin-top: .35rem; }
+  .etu-scene-mot { display: none; }
+}
+@media (min-width: 1200px) and (max-height: 699.98px) {
+  .etu-messages .etu-message:nth-of-type(n+2) { display: none; }
+}
+
+/* ---- Écrans moyens / petits : le tableau de bord redevient une page qui défile ---- */
+@media (max-width: 1199.98px), (max-height: 639.98px) {
+  .etu-dash { grid-template-columns: 1fr; grid-template-rows: none; }
+  .etu-scene, .etu-bas, .etu-droite { grid-column: 1; grid-row: auto; }
+  .etu-scene { min-height: 280px; }
+  .etu-scene-texte { max-width: 100%; }
+  .etu-tuiles { position: static; translate: none; width: auto; margin: 0 clamp(18px, 3vw, 36px) 1.2rem; }
+  .etu-scene { display: flex; flex-direction: column; }
+  .etu-bas { grid-template-columns: 1fr; }
+  .etu-activite { min-height: 260px; }
+  .etu-droite .etu-panneau { flex: none !important; }
+}
+@media (max-width: 767.98px) {
+  .etu-tuiles { position: static; translate: none; width: auto; margin: 0 clamp(18px, 3vw, 36px) 1rem; align-self: stretch; }
+  .etu-scene { padding-bottom: 1rem; display: flex; flex-direction: column; align-items: flex-start; }
+  .etu-kpis { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .etu-tuile-alerte i, .etu-vient-droite, .etu-vient-bas, .etu-scene, .etu-barre { animation: none !important; }
+}
+
+/* Boutons « Favori » (warning Bootstrap) : accent bleu glace au lieu de l'orange */
+.theme-etu .btn-warning, .theme-etu .btn-outline-warning {
+  --bs-btn-color: var(--accent); --bs-btn-hover-color: var(--on-accent); --bs-btn-active-color: var(--on-accent);
+  --bs-btn-border-color: rgba(var(--accent-rgb), .5); --bs-btn-hover-bg: var(--accent); --bs-btn-hover-border-color: var(--accent);
+  color: var(--accent); background: transparent; border: 1px solid rgba(var(--accent-rgb), .5);
+}
+.theme-etu .btn-warning { background: rgba(var(--accent-rgb), .16); }
+.theme-etu .btn-warning:hover, .theme-etu .btn-outline-warning:hover { background: var(--accent); color: var(--on-accent); }
+
+/* ============================================================================
+ * 21. Contrôle segmenté (onglets, sélecteur de période) : cadre qui glisse, façon interrupteur iPhone
+ * ========================================================================== */
+:root { --glisse: cubic-bezier(.34, 1.4, .5, 1); }   /* léger rebond à l'arrivée */
+
+/* Sélecteur « 1 à 4 semaines » du tableau de bord (boutons radio + CSS pur) */
+.etu-seg {
+  position: relative; display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 3px; border-radius: 99px;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .10);
+}
+.etu-seg label {
+  position: relative; z-index: 1; margin: 0; padding: .32rem .9rem; text-align: center; white-space: nowrap;
+  font-size: .72rem; font-weight: 650; color: var(--muted); cursor: pointer;
+  transition: color .35s var(--ease);
+}
+.etu-seg label:hover { color: #fff; }
+.etu-seg-pill {
+  position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / 4); border-radius: 99px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 18px -8px rgba(var(--accent-rgb), .8);
+  transition: transform .6s var(--glisse);
+}
+.etu-activite { --sel: 1; }
+#etu-s1:checked ~ .etu-panneau-tete .etu-seg-pill { transform: translateX(0); }
+#etu-s2:checked ~ .etu-panneau-tete .etu-seg-pill { transform: translateX(100%); }
+#etu-s3:checked ~ .etu-panneau-tete .etu-seg-pill { transform: translateX(200%); }
+#etu-s4:checked ~ .etu-panneau-tete .etu-seg-pill { transform: translateX(300%); }
+.etu-activite:not(:has(:checked)) .etu-seg-pill { transform: translateX(100%); }
+#etu-s1:checked ~ .etu-panneau-tete label[for="etu-s1"], #etu-s2:checked ~ .etu-panneau-tete label[for="etu-s2"],
+#etu-s3:checked ~ .etu-panneau-tete label[for="etu-s3"], #etu-s4:checked ~ .etu-panneau-tete label[for="etu-s4"] { color: var(--on-accent); }
+#etu-s1:focus-visible ~ .etu-panneau-tete .etu-seg, #etu-s2:focus-visible ~ .etu-panneau-tete .etu-seg,
+#etu-s3:focus-visible ~ .etu-panneau-tete .etu-seg, #etu-s4:focus-visible ~ .etu-panneau-tete .etu-seg { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .4); }
+
+/* Le graphique glisse horizontalement vers le choix (vers la gauche ou la droite selon la position actuelle) */
+.etu-glisse { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.etu-vue {
+  position: absolute; inset: 0; display: flex;
+  transform: translateX(calc((var(--k) - var(--sel)) * 100%));
+  transition: transform .65s var(--ease);
+}
+#etu-s1:checked ~ .etu-glisse { --sel: 0; } #etu-s2:checked ~ .etu-glisse { --sel: 1; }
+#etu-s3:checked ~ .etu-glisse { --sel: 2; } #etu-s4:checked ~ .etu-glisse { --sel: 3; }
+.etu-glisse { --sel: 1; }
+.etu-histo-dates span.vide { visibility: hidden; }
+.etu-histo-barres, .etu-histo-dates { padding-right: 14px; }
+.etu-vue .etu-barre { max-width: 34px; }
+
+/* Onglets des pages (Bootstrap nav-tabs / nav-pills) : même apparence, cadre qui glisse (etudiant.js) */
+.theme-etu main .nav-tabs, .theme-etu main .nav-pills {
+  position: relative; display: inline-flex; flex-wrap: nowrap; gap: 2px; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none;
+  padding: 4px; margin-bottom: 1.5rem;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .10);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.theme-etu main .nav-tabs::-webkit-scrollbar, .theme-etu main .nav-pills::-webkit-scrollbar { display: none; }
+.theme-etu main .nav-tabs .nav-link, .theme-etu main .nav-pills .nav-link {
+  position: relative; z-index: 1; border: 0; border-radius: 99px; background: none; box-shadow: none;
+  padding: .5rem 1.15rem; font-size: .88rem; font-weight: 600; white-space: nowrap;
+  color: var(--muted);
+  transition: color .35s var(--ease);
+}
+.theme-etu main .nav-tabs .nav-link:hover, .theme-etu main .nav-pills .nav-link:hover { color: #fff; background: none; }
+/* Sans JavaScript, l'onglet actif porte lui-même le fond ; avec JavaScript c'est le cadre glissant */
+.theme-etu main .nav-tabs .nav-link.active, .theme-etu main .nav-pills .nav-link.active {
+  color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.etu-js .theme-etu main .nav-tabs .nav-link.active, .etu-js .theme-etu main .nav-pills .nav-link.active,
+.etu-js.theme-etu main .nav-tabs .nav-link.active, .etu-js.theme-etu main .nav-pills .nav-link.active { background: none; }
+.theme-etu main .nav-tabs .etu-seg-pill, .theme-etu main .nav-pills .etu-seg-pill {
+  top: 4px; bottom: 4px; left: 0; width: 0; z-index: 0;
+  transition: transform .6s var(--glisse), width .6s var(--glisse);
+}
+.theme-etu main .nav-tabs.sans-anim .etu-seg-pill, .theme-etu main .nav-pills.sans-anim .etu-seg-pill { transition: none; }
+
+/* ============================================================================
+ * 22. Statistiques : calendrier du mois
+ * ========================================================================== */
+.etu-calendrier { display: flex; flex-direction: column; }
+.etu-cal-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: .9rem; }
+.etu-cal-titre { font-size: 1.15rem; letter-spacing: -.01em; color: #fff; }
+.etu-cal-titre strong { font-weight: 750; }
+.etu-cal-titre span { color: var(--accent); font-weight: 650; margin-left: .25rem; }
+.etu-cal-tete .etu-rond-mini { font-size: 1.1rem; line-height: 1; text-decoration: none; }
+.etu-cal-grille { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.etu-cal-jour { font-size: .66rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); padding-bottom: .35rem; }
+.etu-cal-case {
+  position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px;
+  font-size: .82rem; font-weight: 550; color: var(--glacier-deep);
+  transition: background-color .3s var(--ease), transform .3s var(--ease-spring);
+}
+.etu-cal-case:hover { background: rgba(255, 255, 255, .09); transform: scale(1.08); color: #fff; }
+.etu-cal-case.weekend { color: var(--muted); }
+.etu-cal-case.aujourdhui { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); font-weight: 800; box-shadow: 0 8px 18px -8px rgba(var(--accent-rgb), .8); }
+.etu-cal-case.marque-entretien::after, .etu-cal-case.marque-echeance::after { content: ""; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; }
+.etu-cal-case.marque-entretien::after { background: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); }
+.etu-cal-case.marque-echeance::after { background: var(--danger); }
+.etu-cal-case.aujourdhui.marque-entretien::after { background: var(--on-accent); box-shadow: none; }
+.etu-cal-legende { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: auto; padding-top: .9rem; font-size: .7rem; color: var(--muted); }
+.etu-cal-legende i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .4rem; vertical-align: baseline; }
+.etu-cal-legende i.aujourdhui { background: var(--accent); } .etu-cal-legende i.marque-entretien { background: transparent; border: 2px solid var(--accent); } .etu-cal-legende i.marque-echeance { background: var(--danger); }
+
+/* ============================================================================
+ * 23. Pastille de statut avec son nombre DANS la bordure
+ * ========================================================================== */
+.theme-etu .badge.etu-badge-avec-n { display: inline-flex; align-items: center; gap: .55rem; padding-right: .35rem; }
+.theme-etu .etu-badge-n {
+  display: inline-grid; place-items: center; min-width: 1.45rem; height: 1.45rem; padding: 0 .35rem;
+  border-radius: 99px; font-size: .72rem; font-weight: 800; line-height: 1;
+  background: rgba(255, 255, 255, .16); color: inherit;
+}
+.theme-etu .etu-statuts { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* ============================================================================
+ * 24. Profil complété : anneau (même style que le taux de réponse)
+ * ========================================================================== */
+.etu-completude-corps { display: flex; align-items: center; gap: 1.8rem; flex-wrap: wrap; }
+.theme-etu .etu-completude .etu-anneau { width: 118px; height: 118px; flex: 0 0 auto; color: var(--accent) !important; }
+.theme-etu .etu-completude .etu-anneau-fond { stroke: rgba(255, 255, 255, .12); stroke-width: 9; }
+.theme-etu .etu-completude .etu-anneau-valeur { stroke-width: 9; stroke-linecap: round; }
+.etu-completude-texte { flex: 1; min-width: 240px; }
+.theme-etu .etu-completude h2 { text-transform: none; letter-spacing: -.005em; font-size: 1.05rem; font-weight: 700; color: #fff; }
+.etu-a-completer { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .45rem; }
+.etu-a-completer a {
+  display: inline-block; padding: .28rem .8rem; border-radius: 99px; font-size: .76rem; text-decoration: none;
+  color: var(--glacier-deep); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12);
+  transition: background-color .3s var(--ease), color .3s var(--ease), transform .3s var(--ease-spring);
+}
+.etu-a-completer a:hover { background: var(--accent); color: var(--on-accent); transform: translateY(-2px); }
+
+/* ============================================================================
+ * 25. Messagerie : liste de conversations et fil de discussion
+ * ========================================================================== */
+.etu-msg-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+.etu-conversations { display: grid; gap: .7rem; max-width: 980px; }
+.etu-conv {
+  display: flex; align-items: center; gap: 1rem; padding: .9rem 1.1rem;
+  border-radius: 20px; text-decoration: none; color: var(--ink);
+  background: var(--surf); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+  transition: transform .4s var(--ease), border-color .3s var(--ease), background-color .3s var(--ease);
+}
+.etu-conv:hover { transform: translateX(6px); border-color: rgba(var(--accent-rgb), .4); background: var(--surf-hi); color: #fff; }
+.etu-avatar-grand { width: 46px; height: 46px; font-size: .82rem; }
+.etu-conv-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.etu-conv-corps strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etu-conv-corps span { font-size: .82rem; color: var(--muted); }
+.etu-conv-meta { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.etu-conv-meta small { color: var(--muted); font-size: .72rem; }
+.etu-conv-nb { min-width: 1.4rem; height: 1.4rem; display: grid; place-items: center; padding: 0 .4rem; border-radius: 99px; font-size: .72rem; background: var(--accent); color: var(--on-accent); }
+.etu-conv.non-lu { border-color: rgba(var(--accent-rgb), .35); }
+.etu-conv.non-lu .etu-conv-corps strong { color: #fff; }
+.etu-msg-vide { display: grid; gap: .6rem; justify-items: start; padding: 1.6rem; max-width: 560px; border-radius: 20px; background: var(--surf); border: 1px dashed rgba(255, 255, 255, .2); color: var(--muted); }
+.etu-msg-vide strong { color: #fff; }
+
+.etu-chat {
+  display: flex; flex-direction: column; max-width: 980px;
+  height: calc(100dvh - 150px); min-height: 460px;
+  border-radius: 26px; overflow: hidden;
+  background: var(--surf); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}
+.etu-chat-tete { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.2rem; border-bottom: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); }
+.etu-chat-tete .etu-rond-mini { text-decoration: none; font-size: 1.2rem; line-height: 1; }
+.etu-chat-titre { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.etu-chat-titre strong { color: #fff; font-weight: 700; }
+.etu-chat-titre span { font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etu-chat-fil { flex: 1; overflow-y: auto; padding: 1.2rem 1.4rem; display: flex; flex-direction: column; gap: .35rem; scroll-behavior: smooth; }
+.etu-chat-vide { margin: auto; color: var(--muted); }
+.etu-chat-jour { display: flex; justify-content: center; margin: .8rem 0 .4rem; }
+.etu-chat-jour span { padding: .2rem .8rem; border-radius: 99px; font-size: .68rem; font-weight: 650; letter-spacing: .04em; color: var(--muted); background: rgba(255, 255, 255, .06); }
+.etu-bulle-ligne { display: flex; animation: etuBulle .45s var(--ease) both; }
+.etu-bulle-ligne.moi { justify-content: flex-end; }
+.etu-bulle { max-width: min(560px, 80%); padding: .6rem .95rem .45rem; border-radius: 18px; line-height: 1.45; font-size: .92rem; }
+.etu-bulle small { display: block; margin-top: .2rem; font-size: .64rem; opacity: .65; text-align: right; }
+.etu-bulle-ligne.autre .etu-bulle { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .10); border-bottom-left-radius: 6px; color: var(--ink); }
+.etu-bulle-ligne.moi .etu-bulle { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); border-bottom-right-radius: 6px; box-shadow: 0 10px 22px -14px rgba(var(--accent-rgb), .8); }
+@keyframes etuBulle { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.etu-chat-saisie { position: relative; display: flex; align-items: flex-end; gap: .7rem; padding: .9rem 1.1rem; border-top: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); }
+.etu-chat-saisie textarea {
+  flex: 1; resize: none; max-height: 160px; padding: .7rem 1.1rem; border-radius: 22px;
+  color: #fff; font: inherit; font-size: .92rem; line-height: 1.4;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); outline: none;
+  transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease);
+}
+.etu-chat-saisie textarea::placeholder { color: var(--muted); }
+.etu-chat-saisie textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .16); background: rgba(255, 255, 255, .10); }
+.etu-envoyer {
+  flex: 0 0 auto; width: 46px; height: 46px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); cursor: pointer;
+  box-shadow: 0 10px 22px -10px rgba(var(--accent-rgb), .9);
+  transition: transform .35s var(--ease-spring), box-shadow .3s var(--ease);
+}
+.etu-envoyer:hover { transform: translate(2px, -2px) rotate(8deg) scale(1.06); }
+.etu-envoyer:active { transform: scale(.92); }
+.etu-chat-compteur { position: absolute; right: 78px; bottom: 1.15rem; font-size: .66rem; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .3s; }
+.etu-chat-compteur.visible { opacity: 1; }
+
+/* ============================================================================
+ * 26. Zone de dépôt du PDF (certifications)
+ * ========================================================================== */
+.etu-depot {
+  position: relative; display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; margin: 0;
+  border-radius: 18px; cursor: pointer; color: var(--glacier-deep);
+  border: 1.5px dashed rgba(var(--accent-rgb), .4); background: rgba(var(--accent-rgb), .05);
+  transition: background-color .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease);
+}
+.etu-depot input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.etu-depot svg { flex: 0 0 auto; color: var(--accent); transition: transform .4s var(--ease-spring); }
+.etu-depot:hover, .etu-depot.survol { background: rgba(var(--accent-rgb), .12); border-color: var(--accent); transform: translateY(-2px); }
+.etu-depot:hover svg, .etu-depot.survol svg { transform: translateY(-4px); }
+.etu-depot-texte { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.etu-depot-texte strong { color: #fff; font-size: .92rem; }
+.etu-depot-texte small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.etu-depot.rempli { border-style: solid; background: rgba(120, 220, 170, .10); border-color: rgba(120, 220, 170, .5); }
+.etu-depot.rempli small { color: #8FE3B8; }
+.etu-pdf-lien { display: inline-block; margin-left: .5rem; padding: .1rem .65rem; border-radius: 99px; font-size: .72rem; text-decoration: none; color: var(--accent); background: rgba(var(--accent-rgb), .12); border: 1px solid rgba(var(--accent-rgb), .3); }
+.etu-pdf-lien:hover { background: var(--accent); color: var(--on-accent); }
+
+@media (prefers-reduced-motion: reduce) { .etu-seg-pill, .etu-vue, .etu-bulle-ligne { transition: none !important; animation: none !important; } }
+
+/* 27. Boutons d'action d'une offre : alignés, avec un vrai espace entre eux (le bouton Favori ne colle plus) */
+.etu-actions-offre { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.etu-actions-offre .alert { flex: 0 0 100%; }
+
+/* 28. Glissement du contenu quand on change d'onglet (même sens que le cadre : gauche ↔ droite) */
+.etu-onglet-contenu { will-change: transform, opacity; }
+html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
+.etu-onglet-sort-g { animation: etuOngSortG .32s cubic-bezier(.4, 0, .6, 1) both; }
+.etu-onglet-sort-d { animation: etuOngSortD .32s cubic-bezier(.4, 0, .6, 1) both; }
+.etu-onglet-entre-d { animation: etuOngEntreD .5s cubic-bezier(.22, 1, .36, 1) both; }
+.etu-onglet-entre-g { animation: etuOngEntreG .5s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes etuOngSortG  { to   { opacity: 0; transform: translateX(-70px); } }
+@keyframes etuOngSortD  { to   { opacity: 0; transform: translateX(70px); } }
+@keyframes etuOngEntreD { from { opacity: 0; transform: translateX(70px); } }
+@keyframes etuOngEntreG { from { opacity: 0; transform: translateX(-70px); } }
+
+/* ============================================================================
+ * 29. THÈMES DE COULEUR (choisis par l'étudiant via l'icône palette du bandeau du haut)
+ *     Chaque thème ne change que des variables ; le thème « glacier » est celui par défaut (section 1).
+ * ========================================================================== */
+
+.etu-theme-opt[data-theme-id="glacier"] { --s1: #2C3746; --s2: #9FBBDB; --s3: #A8D4FF; }
+.theme-etu[data-etu-theme="lime"] {
+  --polar: #0E2738; --polar-2: #1E394B;
+  --accent: #DBFF00; --accent-2: #AED10E; --on-accent: #0A1D2A;
+  --glacier: #8FB4CC; --glacier-deep: #B6CEDE; --glacier-soft: #436278;
+  --ink: #F2F6F9; --muted: #6E91A8;
+  --accent-rgb: 219, 255, 0; --glacier-rgb: 143, 180, 204;
+  --surf-rgb: 31, 54, 70; --surf-hi-rgb: 50, 71, 86;
+  --halo-rgb: 105, 139, 162; --halo2-rgb: 64, 96, 117;
+  --bg1: #395060; --bg2: #1A3448; --bg3: #0A1B28;
+  --bs-link-color-rgb: 182, 206, 222; --bs-link-hover-color-rgb: 219, 255, 0;
+}
+.etu-theme-opt[data-theme-id="lime"] { --s1: #102C40; --s2: #8FB4CC; --s3: #DBFF00; }
+.theme-etu[data-etu-theme="bleuet"] {
+  --polar: #0B0C12; --polar-2: #1B1C23;
+  --accent: #548CFF; --accent-2: #4470CC; --on-accent: #08090E;
+  --glacier: #9DB7F0; --glacier-deep: #BFD0F5; --glacier-soft: #46526D;
+  --ink: #F3F6FD; --muted: #778BB7;
+  --accent-rgb: 84, 140, 255; --glacier-rgb: 157, 183, 240;
+  --surf-rgb: 28, 29, 35; --surf-hi-rgb: 48, 48, 54;
+  --halo-rgb: 113, 132, 174; --halo2-rgb: 67, 78, 104;
+  --bg1: #35373D; --bg2: #16181E; --bg3: #07090D;
+  --bs-link-color-rgb: 191, 208, 245; --bs-link-hover-color-rgb: 84, 140, 255;
+}
+.etu-theme-opt[data-theme-id="bleuet"] { --s1: #0C0E15; --s2: #9DB7F0; --s3: #548CFF; }
+.theme-etu[data-etu-theme="citron"] {
+  --polar: #0B0B0B; --polar-2: #1B1B1C;
+  --accent: #C8F432; --accent-2: #9FC12A; --on-accent: #080808;
+  --glacier: #A9B88C; --glacier-deep: #C7D1B4; --glacier-soft: #4B5140;
+  --ink: #F5F6F1; --muted: #808B6B;
+  --accent-rgb: 200, 244, 50; --glacier-rgb: 169, 184, 140;
+  --surf-rgb: 28, 28, 28; --surf-hi-rgb: 48, 48, 48;
+  --halo-rgb: 122, 132, 102; --halo2-rgb: 72, 77, 61;
+  --bg1: #353536; --bg2: #161617; --bg3: #070708;
+  --bs-link-color-rgb: 199, 209, 180; --bs-link-hover-color-rgb: 200, 244, 50;
+}
+.etu-theme-opt[data-theme-id="citron"] { --s1: #0C0C0D; --s2: #A9B88C; --s3: #C8F432; }
+.theme-etu[data-etu-theme="corail"] {
+  --polar: #121D36; --polar-2: #222E49;
+  --accent: #FF685B; --accent-2: #CB5854; --on-accent: #0D1528;
+  --glacier: #F4EDE0; --glacier-deep: #F8F3EB; --glacier-soft: #6E737E;
+  --ink: #FEFDFB; --muted: #BAB8B6;
+  --accent-rgb: 255, 104, 91; --glacier-rgb: 244, 237, 224;
+  --surf-rgb: 35, 45, 68; --surf-hi-rgb: 54, 63, 84;
+  --halo-rgb: 177, 176, 175; --halo2-rgb: 105, 111, 123;
+  --bg1: #3C475E; --bg2: #1D2A45; --bg3: #0C1426;
+  --bs-link-color-rgb: 248, 243, 235; --bs-link-hover-color-rgb: 255, 104, 91;
+}
+.etu-theme-opt[data-theme-id="corail"] { --s1: #14213D; --s2: #F4EDE0; --s3: #FF685B; }
+.theme-etu[data-etu-theme="abysse"] {
+  --polar: #191923; --polar-2: #2A2A35;
+  --accent: #4FD6E0; --accent-2: #44ADB8; --on-accent: #12121A;
+  --glacier: #A5B8D6; --glacier-deep: #C4D1E4; --glacier-soft: #535A6E;
+  --ink: #F4F6FA; --muted: #818FA9;
+  --accent-rgb: 79, 214, 224; --glacier-rgb: 165, 184, 214;
+  --surf-rgb: 41, 41, 50; --surf-hi-rgb: 60, 60, 68;
+  --halo-rgb: 124, 137, 162; --halo2-rgb: 80, 87, 106;
+  --bg1: #43434D; --bg2: #252531; --bg3: #111119;
+  --bs-link-color-rgb: 196, 209, 228; --bs-link-hover-color-rgb: 79, 214, 224;
+}
+.etu-theme-opt[data-theme-id="abysse"] { --s1: #1C1C28; --s2: #A5B8D6; --s3: #4FD6E0; }
+.theme-etu[data-etu-theme="lagon"] {
+  --polar: #0C2528; --polar-2: #1C373B;
+  --accent: #1EC1CB; --accent-2: #1AA0A8; --on-accent: #091B1E;
+  --glacier: #8EDDE2; --glacier-deep: #B6E9EC; --glacier-soft: #417276;
+  --ink: #F1FBFC; --muted: #6DAEB3;
+  --accent-rgb: 30, 193, 203; --glacier-rgb: 142, 221, 226;
+  --surf-rgb: 29, 52, 55; --surf-hi-rgb: 48, 70, 72;
+  --halo-rgb: 104, 167, 172; --halo2-rgb: 63, 110, 114;
+  --bg1: #374E52; --bg2: #183336; --bg3: #091A1D;
+  --bs-link-color-rgb: 182, 233, 236; --bs-link-hover-color-rgb: 30, 193, 203;
+}
+.etu-theme-opt[data-theme-id="lagon"] { --s1: #0E2A2E; --s2: #8EDDE2; --s3: #1EC1CB; }
+.theme-etu[data-etu-theme="bordeaux"] {
+  --polar: #17090D; --polar-2: #28191D;
+  --accent: #E0647F; --accent-2: #B45066; --on-accent: #11060A;
+  --glacier: #F0B8C4; --glacier-deep: #F5D1D9; --glacier-soft: #705057;
+  --ink: #FDF6F8; --muted: #B88B95;
+  --accent-rgb: 224, 100, 127; --glacier-rgb: 240, 184, 196;
+  --surf-rgb: 39, 26, 30; --surf-hi-rgb: 58, 46, 49;
+  --halo-rgb: 176, 132, 142; --halo2-rgb: 107, 76, 84;
+  --bg1: #413438; --bg2: #231419; --bg3: #100609;
+  --bs-link-color-rgb: 245, 209, 217; --bs-link-hover-color-rgb: 224, 100, 127;
+}
+.etu-theme-opt[data-theme-id="bordeaux"] { --s1: #1A0A0F; --s2: #F0B8C4; --s3: #E0647F; }
+.theme-etu[data-etu-theme="rose"] {
+  --polar: #251820; --polar-2: #372931;
+  --accent: #F6C6D2; --accent-2: #C9A0AC; --on-accent: #1B1217;
+  --glacier: #E5A3B5; --glacier-deep: #EEC3CF; --glacier-soft: #75515E;
+  --ink: #FCF4F6; --muted: #B4808F;
+  --accent-rgb: 246, 198, 210; --glacier-rgb: 229, 163, 181;
+  --surf-rgb: 52, 40, 48; --surf-hi-rgb: 70, 59, 65;
+  --halo-rgb: 173, 122, 138; --halo2-rgb: 113, 79, 91;
+  --bg1: #4E4249; --bg2: #33242D; --bg3: #1A1116;
+  --bs-link-color-rgb: 238, 195, 207; --bs-link-hover-color-rgb: 246, 198, 210;
+}
+.etu-theme-opt[data-theme-id="rose"] { --s1: #2A1B24; --s2: #E5A3B5; --s3: #F6C6D2; }
+.theme-etu[data-etu-theme="egypte"] {
+  --polar: #031C36; --polar-2: #122D49;
+  --accent: #EB2F33; --accent-2: #B82C35; --on-accent: #FFFFFF;
+  --glacier: #639CC5; --glacier-deep: #9ABFD9; --glacier-soft: #295273;
+  --ink: #ECF3F8; --muted: #4A7CA2;
+  --accent-rgb: 235, 47, 51; --glacier-rgb: 99, 156, 197;
+  --surf-rgb: 21, 44, 68; --surf-hi-rgb: 41, 62, 84;
+  --halo-rgb: 70, 119, 156; --halo2-rgb: 39, 79, 113;
+  --bg1: #2E465E; --bg2: #0D2945; --bg3: #021426;
+  --bs-link-color-rgb: 154, 191, 217; --bs-link-hover-color-rgb: 235, 47, 51;
+}
+.etu-theme-opt[data-theme-id="egypte"] { --s1: #03203D; --s2: #639CC5; --s3: #EB2F33; }
+.theme-etu[data-etu-theme="chantier"] {
+  --polar: #121212; --polar-2: #222222;
+  --accent: #FFC300; --accent-2: #CB9C04; --on-accent: #0D0D0D;
+  --glacier: #8A939B; --glacier-deep: #B3B9BE; --glacier-soft: #43474A;
+  --ink: #F1F2F3; --muted: #6B7278;
+  --accent-rgb: 255, 195, 0; --glacier-rgb: 138, 147, 155;
+  --surf-rgb: 35, 35, 35; --surf-hi-rgb: 54, 54, 54;
+  --halo-rgb: 103, 109, 114; --halo2-rgb: 65, 68, 71;
+  --bg1: #3C3C3C; --bg2: #1D1D1D; --bg3: #0C0C0C;
+  --bs-link-color-rgb: 179, 185, 190; --bs-link-hover-color-rgb: 255, 195, 0;
+}
+.etu-theme-opt[data-theme-id="chantier"] { --s1: #141414; --s2: #8A939B; --s3: #FFC300; }
+.theme-etu[data-etu-theme="emeraude"] {
+  --polar: #09251E; --polar-2: #19372F;
+  --accent: #3DBE93; --accent-2: #329D7A; --on-accent: #061B16;
+  --glacier: #EADBC8; --glacier-deep: #F1E8DB; --glacier-soft: #647164;
+  --ink: #FCFBF8; --muted: #B0AD9D;
+  --accent-rgb: 61, 190, 147; --glacier-rgb: 234, 219, 200;
+  --surf-rgb: 26, 52, 46; --surf-hi-rgb: 46, 70, 64;
+  --halo-rgb: 167, 166, 150; --halo2-rgb: 95, 109, 97;
+  --bg1: #344E48; --bg2: #14332B; --bg3: #061A15;
+  --bs-link-color-rgb: 241, 232, 219; --bs-link-hover-color-rgb: 61, 190, 147;
+}
+.etu-theme-opt[data-theme-id="emeraude"] { --s1: #0A2A22; --s2: #EADBC8; --s3: #3DBE93; }
+.theme-etu[data-etu-theme="sauge"] {
+  --polar: #261A13; --polar-2: #382B24;
+  --accent: #9CAF88; --accent-2: #838F6F; --on-accent: #1C130E;
+  --glacier: #F3EBDD; --glacier-deep: #F7F2E9; --glacier-soft: #7B6F66;
+  --ink: #FEFDFB; --muted: #BFB5A9;
+  --accent-rgb: 156, 175, 136; --glacier-rgb: 243, 235, 221;
+  --surf-rgb: 53, 42, 36; --surf-hi-rgb: 71, 60, 54;
+  --halo-rgb: 183, 173, 161; --halo2-rgb: 119, 107, 98;
+  --bg1: #4F433E; --bg2: #33261F; --bg3: #1B120E;
+  --bs-link-color-rgb: 247, 242, 233; --bs-link-hover-color-rgb: 156, 175, 136;
+}
+.etu-theme-opt[data-theme-id="sauge"] { --s1: #2B1D16; --s2: #F3EBDD; --s3: #9CAF88; }
+.theme-etu[data-etu-theme="anthracite"] {
+  --polar: #26282B; --polar-2: #383A3D;
+  --accent: #4D80FF; --accent-2: #466ED2; --on-accent: #1C1D20;
+  --glacier: #B7C4E6; --glacier-deep: #D0D9EF; --glacier-soft: #636979;
+  --ink: #F6F8FC; --muted: #939DB7;
+  --accent-rgb: 77, 128, 255; --glacier-rgb: 183, 196, 230;
+  --surf-rgb: 53, 55, 58; --surf-hi-rgb: 71, 72, 75;
+  --halo-rgb: 141, 151, 176; --halo2-rgb: 96, 102, 118;
+  --bg1: #4F5154; --bg2: #333539; --bg3: #1B1C1E;
+  --bs-link-color-rgb: 208, 217, 239; --bs-link-hover-color-rgb: 77, 128, 255;
+}
+.etu-theme-opt[data-theme-id="anthracite"] { --s1: #2B2D31; --s2: #B7C4E6; --s3: #4D80FF; }
+.theme-etu[data-etu-theme="foret"] {
+  --polar: #0D1B13; --polar-2: #1D2C24;
+  --accent: #A7F432; --accent-2: #86C52C; --on-accent: #0A140E;
+  --glacier: #7FC4AE; --glacier-deep: #ACD9CA; --glacier-soft: #3C6153;
+  --ink: #F0F8F5; --muted: #629986;
+  --accent-rgb: 167, 244, 50; --glacier-rgb: 127, 196, 174;
+  --surf-rgb: 30, 43, 36; --surf-hi-rgb: 49, 61, 54;
+  --halo-rgb: 93, 146, 128; --halo2-rgb: 58, 94, 80;
+  --bg1: #38453E; --bg2: #19281F; --bg3: #09130E;
+  --bs-link-color-rgb: 172, 217, 202; --bs-link-hover-color-rgb: 167, 244, 50;
+}
+.etu-theme-opt[data-theme-id="foret"] { --s1: #0F1F16; --s2: #7FC4AE; --s3: #A7F432; }
+.theme-etu[data-etu-theme="polaire"] {
+  --polar: #0E121E; --polar-2: #1E222F;
+  --accent: #A8DCE7; --accent-2: #87B0BC; --on-accent: #0A0D16;
+  --glacier: #7FB6C6; --glacier-deep: #ACD0DA; --glacier-soft: #3C5564;
+  --ink: #F0F6F8; --muted: #628C9B;
+  --accent-rgb: 168, 220, 231; --glacier-rgb: 127, 182, 198;
+  --surf-rgb: 31, 35, 46; --surf-hi-rgb: 50, 54, 64;
+  --halo-rgb: 94, 133, 149; --halo2-rgb: 58, 82, 96;
+  --bg1: #393C48; --bg2: #1A1D2B; --bg3: #0A0C15;
+  --bs-link-color-rgb: 172, 208, 218; --bs-link-hover-color-rgb: 168, 220, 231;
+}
+.etu-theme-opt[data-theme-id="polaire"] { --s1: #101422; --s2: #7FB6C6; --s3: #A8DCE7; }
+.theme-etu[data-etu-theme="brume"] {
+  --polar: #13211F; --polar-2: #243330;
+  --accent: #7FB5B0; --accent-2: #689691; --on-accent: #0E1917;
+  --glacier: #B5D1CE; --glacier-deep: #CFE1DF; --glacier-soft: #566A67;
+  --ink: #F6F9F9; --muted: #8CA5A2;
+  --accent-rgb: 127, 181, 176; --glacier-rgb: 181, 209, 206;
+  --surf-rgb: 36, 49, 47; --surf-hi-rgb: 54, 66, 65;
+  --halo-rgb: 133, 158, 155; --halo2-rgb: 82, 103, 100;
+  --bg1: #3E4B48; --bg2: #1F2F2C; --bg3: #0E1816;
+  --bs-link-color-rgb: 207, 225, 223; --bs-link-hover-color-rgb: 127, 181, 176;
+}
+.etu-theme-opt[data-theme-id="brume"] { --s1: #162623; --s2: #B5D1CE; --s3: #7FB5B0; }
+.theme-etu[data-etu-theme="orage"] {
+  --polar: #27292E; --polar-2: #393B40;
+  --accent: #FF5F00; --accent-2: #D1540B; --on-accent: #1D1F22;
+  --glacier: #B1B6BC; --glacier-deep: #CCD0D3; --glacier-soft: #61656A;
+  --ink: #F6F6F7; --muted: #8E9399;
+  --accent-rgb: 255, 95, 0; --glacier-rgb: 177, 182, 188;
+  --surf-rgb: 54, 56, 61; --surf-hi-rgb: 71, 73, 77;
+  --halo-rgb: 137, 142, 147; --halo2-rgb: 95, 98, 104;
+  --bg1: #505257; --bg2: #34373C; --bg3: #1B1D20;
+  --bs-link-color-rgb: 204, 208, 211; --bs-link-hover-color-rgb: 255, 95, 0;
+}
+.etu-theme-opt[data-theme-id="orage"] { --s1: #2C2F34; --s2: #B1B6BC; --s3: #FF5F00; }
+.theme-etu[data-etu-theme="desert"] {
+  --polar: #27271C; --polar-2: #39392D;
+  --accent: #FFD21F; --accent-2: #D1AD1F; --on-accent: #1D1D15;
+  --glacier: #D8C6A0; --glacier-deep: #E6DAC1; --glacier-soft: #716A53;
+  --ink: #FAF8F4; --muted: #AB9E7F;
+  --accent-rgb: 255, 210, 31; --glacier-rgb: 216, 198, 160;
+  --surf-rgb: 54, 54, 44; --surf-hi-rgb: 71, 71, 62;
+  --halo-rgb: 164, 152, 122; --halo2-rgb: 109, 103, 81;
+  --bg1: #505046; --bg2: #343429; --bg3: #1B1B14;
+  --bs-link-color-rgb: 230, 218, 193; --bs-link-hover-color-rgb: 255, 210, 31;
+}
+.etu-theme-opt[data-theme-id="desert"] { --s1: #2C2C20; --s2: #D8C6A0; --s3: #FFD21F; }
+.theme-etu[data-etu-theme="rouge"] {
+  --polar: #1A222D; --polar-2: #2C343F;
+  --accent: #FF3B5C; --accent-2: #CE3753; --on-accent: #FFFFFF;
+  --glacier: #A9C7DA; --glacier-deep: #C7DBE7; --glacier-soft: #566776;
+  --ink: #F5F8FB; --muted: #859DAF;
+  --accent-rgb: 255, 59, 92; --glacier-rgb: 169, 199, 218;
+  --surf-rgb: 42, 49, 60; --surf-hi-rgb: 60, 67, 76;
+  --halo-rgb: 127, 151, 168; --halo2-rgb: 83, 100, 114;
+  --bg1: #444C56; --bg2: #27303B; --bg3: #131820;
+  --bs-link-color-rgb: 199, 219, 231; --bs-link-hover-color-rgb: 255, 59, 92;
+}
+.etu-theme-opt[data-theme-id="rouge"] { --s1: #1E2733; --s2: #A9C7DA; --s3: #FF3B5C; }
+
+/* 30. Sélecteur de thème : bouton palette + liste verticale (même verre que la barre latérale) */
+.theme-etu .etu-themes { position: relative; }
+.theme-etu .etu-themes-bouton { cursor: pointer; padding: 0; }
+.theme-etu .etu-themes-bouton[aria-expanded="true"] { color: var(--accent); background: var(--surf-hi); transform: rotate(-12deg); }
+.theme-etu .etu-themes-panneau {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 1060;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(72vh, 600px); overflow: hidden;
+  display: flex; flex-direction: column;
+  background: rgba(var(--surf-rgb), .88);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-border); border-radius: 22px;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
+  transform-origin: top right;
+  opacity: 0; transform: translateY(-8px) scale(.94);
+  transition: opacity .25s var(--ease), transform .35s var(--ease-spring);
+}
+.theme-etu .etu-themes-panneau[hidden] { display: none; }
+.theme-etu .etu-themes-panneau.ouvert { opacity: 1; transform: none; }
+.theme-etu .etu-themes-entete { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 20px 10px; }
+.theme-etu .etu-themes-entete strong { font-size: 1.05rem; color: #fff; }
+.theme-etu .etu-themes-entete span { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.theme-etu .etu-themes-liste { list-style: none; margin: 0; padding: 4px 10px 12px; overflow-y: auto; display: grid; gap: 4px; }
+.theme-etu .etu-theme-opt {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+  padding: 8px 12px 8px 8px; border-radius: 16px; cursor: pointer;
+  background: transparent; border: 1px solid transparent; color: var(--ink);
+  transition: background-color .25s var(--ease), border-color .25s var(--ease), transform .3s var(--ease);
+}
+.theme-etu .etu-theme-opt:hover { background: rgba(255, 255, 255, .06); transform: translateX(-3px); }
+.theme-etu .etu-theme-opt.actif { background: var(--red-tint); border-color: rgba(var(--accent-rgb), .45); }
+/* Trois bandes de couleur empilées (fond, ton secondaire, accent) : on voit l'accord avant de choisir */
+.theme-etu .etu-theme-pastilles {
+  flex: 0 0 52px; height: 52px; border-radius: 14px; overflow: hidden; display: grid; grid-template-rows: 1.2fr 1fr 1fr;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 8px 16px -8px rgba(0, 0, 0, .6);
+}
+.theme-etu .etu-theme-pastilles i { display: block; }
+.theme-etu .etu-theme-opt .etu-theme-pastilles i:nth-child(1) { background: var(--s1); }
+.theme-etu .etu-theme-opt .etu-theme-pastilles i:nth-child(2) { background: var(--s2); }
+.theme-etu .etu-theme-opt .etu-theme-pastilles i:nth-child(3) { background: var(--s3); }
+.theme-etu .etu-theme-texte { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.theme-etu .etu-theme-texte strong { font-size: .95rem; font-weight: 650; color: #fff; }
+.theme-etu .etu-theme-texte small { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme-etu .etu-theme-coche { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.6); transition: opacity .25s, transform .35s var(--ease-spring); }
+.theme-etu .etu-theme-opt.actif .etu-theme-coche { opacity: 1; transform: none; }
+/* Apparition en cascade des lignes à l'ouverture */
+.theme-etu .etu-themes-panneau.ouvert .etu-themes-liste li { animation: etuThemeLigne .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 22ms + 60ms); }
+@keyframes etuThemeLigne { from { opacity: 0; transform: translateX(14px); } }
+/* Fondu doux entre deux thèmes (View Transitions) */
+::view-transition-group(root) { animation-duration: .45s; }
+@media (max-width: 575.98px) { .theme-etu .etu-themes-panneau { position: fixed; top: 76px; right: 16px; left: 16px; width: auto; } }
+
+/* ============================================================================
+ * 30. VISITEURS (pas de barre latérale) : login, inscription, accueil public
+ *     Le corps garde .theme-etu pour hériter du thème ; .nx-public retire
+ *     seulement la marge réservée à la barre latérale.
+ * ========================================================================== */
+.theme-etu.nx-public { padding-left: 24px; padding-right: 24px; }
+.theme-etu .etu-topbar .nx-acces { display: flex; align-items: center; gap: .6rem; margin-left: auto; }
+.theme-etu .etu-topbar .nx-acces .etu-lien-texte { color: var(--glacier-deep); font-weight: 600; text-decoration: none; padding: .45rem .9rem; border-radius: 12px; }
+.theme-etu .etu-topbar .nx-acces .etu-lien-texte:hover { background: rgba(var(--glacier-rgb), .18); color: var(--ink); }
+@media (max-width: 767.98px) {
+  .theme-etu.nx-public { padding: 0 12px 24px; }
+}
+
+/* ============================================================================
+ * 31. COMPATIBILITÉ : classes Bootstrap « clair » utilisées par les pages M2 / M3
+ *     (cartes à en-tête blanc, zones grises, texte foncé…) adaptées au thème sombre.
+ *     Les logos d'entreprise gardent leur fond blanc (logos souvent transparents).
+ * ========================================================================== */
+.theme-etu .bg-white:not(img),
+.theme-etu .bg-light:not(.badge) {
+  background-color: rgba(255, 255, 255, .06) !important;
+  color: var(--ink);
+}
+.theme-etu .card-header.bg-white,
+.theme-etu .card-footer.bg-white { background-color: rgba(255, 255, 255, .04) !important; border-color: rgba(255, 255, 255, .10); }
+.theme-etu .text-dark:not(.badge) { color: var(--ink) !important; }
+.theme-etu .table-light {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--glacier-deep);
+  --bs-table-border-color: rgba(255, 255, 255, .12);
+}
+.theme-etu .btn-outline-dark {
+  --bs-btn-color: var(--glacier-deep);
+  --bs-btn-border-color: rgba(var(--glacier-rgb), .5);
+  --bs-btn-hover-color: var(--on-accent);
+  --bs-btn-hover-bg: var(--glacier-deep);
+  --bs-btn-hover-border-color: var(--glacier-deep);
+  --bs-btn-active-color: var(--on-accent);
+  --bs-btn-active-bg: var(--glacier);
+  --bs-btn-active-border-color: var(--glacier);
+}
+.theme-etu .border { border-color: rgba(255, 255, 255, .14) !important; }

@@ -1,7 +1,7 @@
 <?php
 /**
  * Thèmes de couleur de l'espace étudiant (M4) : identifiant, nom, description.
- * Les couleurs de chaque thème sont dans public/assets/css/etudiant.css (section 29).
+ * Les couleurs de chaque thème sont dans public/assets/css/style.css (section 29).
  * Le choix est mémorisé dans le cookie « etu_theme » (écrit par etudiant.js, relu ici pour éviter tout clignotement).
  */
 const ETU_THEMES = [

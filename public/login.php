@@ -22,7 +22,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="row justify-content-center">
   <div class="col-md-5">
     <div class="text-center mb-4">
-      <img src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-light.svg" alt="NEXORA" height="30" class="d-block mx-auto mb-2">
+      <img src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="30" class="d-block mx-auto mb-2">
       <p class="small text-muted mb-0">Your next opportunity starts here.</p>
     </div>
     <h1 class="h3 mb-3">Connexion</h1>

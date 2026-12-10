@@ -1,14 +1,15 @@
 <?php
 /**
- * Mise en page de l'espace étudiant (M4) : barre latérale + barre du haut.
+ * Mise en page NEXORA (M4, généralisée à tous les rôles) : barre latérale + barre du haut.
  * ---------------------------------------------------------------------------
- * Inclus par includes/header.php à la place de la barre de menu commune,
- * uniquement quand l'utilisateur connecté est un étudiant.
+ * Inclus par includes/header.php pour toutes les pages.
+ * Connecté (étudiant, entreprise, pédago, admin) : barre latérale + barre du haut.
+ * Visiteur : barre du haut seule, avec Connexion / Inscription.
  *
  *  - Barre latérale à gauche : fine (icônes seules), elle s'élargit au survol
  *    pour afficher les libellés. Sur téléphone elle devient une barre en bas.
  *  - Barre du haut : fil d'Ariane, recherche d'offres, notifications, avatar.
- * Les entrées du menu viennent de menuPourRole('etudiant') (helpers.php, M1) :
+ * Les entrées du menu viennent de menuPourRole($user['role']) (helpers.php, M1) :
  * si l'équipe ajoute une page au menu, elle apparaît ici automatiquement.
  *
  * Variables disponibles (définies dans header.php) : $user, $pageTitle.
@@ -31,6 +32,11 @@ function etuIcone(string $nom): string
         'sortie'        => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
         'stats'         => '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
         'fleche'        => '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+        'entretiens'    => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        'utilisateurs'  => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+        'valider'       => '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',
+        'reglages'      => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+        'journal'       => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         'recherche'     => '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
         'page'          => '<circle cx="12" cy="12" r="9"/>',
     ];
@@ -44,26 +50,60 @@ function etuIconePourChemin(string $chemin): string
     $correspondances = [
         'index.php' => 'accueil', 'statistiques.php' => 'stats', 'offres.php' => 'offres', 'candidatures.php' => 'candidatures',
         'favoris.php' => 'favoris', 'mon_stage.php' => 'stage', 'profil.php' => 'profil', 'cv.php' => 'cv',
+        // entreprise, pédago, admin
+        'entretiens.php' => 'entretiens', 'stagiaires.php' => 'stage', 'stages.php' => 'stage',
+        'validation_entreprises.php' => 'valider', 'validation_etudiants.php' => 'valider',
+        'utilisateurs.php' => 'utilisateurs', 'pedagos.php' => 'utilisateurs', 'domaines.php' => 'offres',
+        'parametres.php' => 'reglages', 'journal_audit.php' => 'journal',
     ];
     return $correspondances[basename($chemin)] ?? 'page';
 }
 
-// Prénom, nom et initiales pour l'avatar (une seule petite requête).
-$etuIdentite = ['prenom' => '', 'nom' => ''];
-$etuProfilId = currentProfileId('etudiants');
-if ($etuProfilId !== null) {
-    $q = getPdo()->prepare('SELECT prenom, nom FROM etudiants WHERE id = ?');
-    $q->execute([$etuProfilId]);
-    $etuIdentite = $q->fetch() ?: $etuIdentite;
+// Identité affichée (avatar, nom, rôle) selon le rôle : une seule petite requête.
+const ETU_ROLES = [
+    'etudiant'   => ['Étudiant', '/etudiant/profil.php'],
+    'entreprise' => ['Entreprise', '/entreprise/profil.php'],
+    'pedago'     => ['Équipe pédagogique', '/index.php'],
+    'admin'      => ['Administrateur', '/admin/index.php'],
+];
+$etuRole = $user['role'] ?? null;
+$etuRoleLibelle = ETU_ROLES[$etuRole][0] ?? '';
+$etuLienProfil  = ETU_ROLES[$etuRole][1] ?? '/index.php';
+$etuNomAffiche  = '';
+if ($etuRole === 'etudiant' || $etuRole === 'pedago') {
+    $table = $etuRole === 'etudiant' ? 'etudiants' : 'responsables_pedago';
+    $profilId = currentProfileId($table);
+    if ($profilId !== null) {
+        $req = getPdo()->prepare("SELECT prenom, nom FROM $table WHERE id = ?");
+        $req->execute([$profilId]);
+        $ligne = $req->fetch();
+        if ($ligne) { $etuNomAffiche = trim($ligne['prenom'] . ' ' . $ligne['nom']); }
+    }
+} elseif ($etuRole === 'entreprise') {
+    $profilId = currentProfileId('entreprises');
+    if ($profilId !== null) {
+        $req = getPdo()->prepare('SELECT raison_sociale FROM entreprises WHERE id = ?');
+        $req->execute([$profilId]);
+        $etuNomAffiche = (string)($req->fetchColumn() ?: '');
+    }
 }
-$etuInitiales = mb_strtoupper(mb_substr((string)$etuIdentite['prenom'], 0, 1) . mb_substr((string)$etuIdentite['nom'], 0, 1)) ?: 'E';
-$etuNbNotifs  = nombreNotificationsNonLues((int)$user['id']);
-$etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
+if ($etuNomAffiche === '' && $user) { $etuNomAffiche = (string)$user['email']; }
+$etuMots = preg_split('/\s+/u', trim($etuNomAffiche)) ?: [];
+$etuInitiales = mb_strtoupper(count($etuMots) > 1
+    ? mb_substr($etuMots[0], 0, 1) . mb_substr($etuMots[1], 0, 1)
+    : mb_substr($etuNomAffiche, 0, 2));
+if ($etuInitiales === '') { $etuInitiales = 'N'; }
+$etuMenu      = $user ? menuPourRole($etuRole) : [];
+$etuAccueil   = $etuMenu ? $etuMenu[0][1] : '/index.php';
+$etuNbNotifs  = $user ? nombreNotificationsNonLues((int)$user['id']) : 0;
+$etuAvecMessages = in_array($etuRole, ['etudiant', 'entreprise'], true);
+$etuNbMsgs    = ($user && $etuAvecMessages) ? nombreMessagesNonLus((int)$user['id']) : 0;
 ?>
+<?php if ($user): ?>
 <!-- ===================== Barre latérale flottante (isolée, s'ouvre au survol) ===================== -->
-<aside class="etu-sidebar" aria-label="Menu de l'espace étudiant">
+<aside class="etu-sidebar" aria-label="Menu : <?= e($etuRoleLibelle) ?>">
   <nav class="etu-sidebar-nav">
-    <?php foreach (menuPourRole('etudiant') as [$libelle, $chemin]): ?>
+    <?php foreach ($etuMenu as [$libelle, $chemin]): ?>
       <a class="etu-lien" href="<?= e(BASE_URL . $chemin) ?>" title="<?= e($libelle) ?>">
         <?= etuIcone(etuIconePourChemin($chemin)) ?>
         <span class="etu-libelle"><?= e($libelle) ?></span>
@@ -77,11 +117,13 @@ $etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
       <span class="etu-libelle">Notifications</span>
       <?php if ($etuNbNotifs > 0): ?><span class="etu-pastille"><?= $etuNbNotifs > 99 ? '99+' : (int)$etuNbNotifs ?></span><?php endif; ?>
     </a>
+    <?php if ($etuAvecMessages): ?>
     <a class="etu-lien" href="<?= e(BASE_URL) ?>/messages.php" title="Messages">
       <?= etuIcone('messages') ?>
       <span class="etu-libelle">Messages</span>
       <?php if ($etuNbMsgs > 0): ?><span class="etu-pastille"><?= $etuNbMsgs > 99 ? '99+' : (int)$etuNbMsgs ?></span><?php endif; ?>
     </a>
+    <?php endif; ?>
 
     <span class="etu-separateur" aria-hidden="true"></span>
 
@@ -93,20 +135,23 @@ $etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
     </form>
   </nav>
 </aside>
+<?php endif; ?>
 
 <!-- ===================== Barre du haut : marque + recherche en pilules, compte à droite ===================== -->
 <header class="etu-topbar">
-  <a class="etu-marque" href="<?= e(BASE_URL) ?>/etudiant/index.php" aria-label="NEXORA, tableau de bord">
+  <a class="etu-marque" href="<?= e(BASE_URL . $etuAccueil) ?>" aria-label="NEXORA, accueil">
     <!-- Logo NEXORA : version longue (symbole + nom) ; sur petit écran, symbole seul -->
     <img class="etu-logo-long" src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="18">
     <img class="etu-logo-court" src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-symbole-dark.svg" alt="" aria-hidden="true" height="26">
   </a>
+  <?php if ($etuRole === 'etudiant'): ?>
   <!-- Recherche rapide : envoie vers la recherche d'offres (paramètre q de offres.php) -->
   <form class="etu-recherche" method="get" action="<?= e(BASE_URL) ?>/offres.php" role="search">
     <?= etuIcone('recherche') ?>
     <input type="search" name="q" placeholder="Rechercher une offre, une entreprise, une compétence…" maxlength="100" aria-label="Rechercher une offre">
   </form>
-  <span class="etu-fil"><strong><?= e($pageTitle) ?></strong></span>
+  <?php endif; ?>
+  <span class="etu-fil"<?= $etuRole === 'etudiant' ? '' : ' style="margin-left:auto"' ?>><strong><?= e($pageTitle) ?></strong></span>
   <div class="etu-topbar-actions">
     <!-- Sélecteur de thème : l'icône ouvre une liste verticale ; le choix s'applique tout de suite (etudiant.js) -->
     <div class="etu-themes" id="etu-themes">
@@ -128,16 +173,23 @@ $etuNbMsgs    = nombreMessagesNonLus((int)$user['id']);
         </ul>
       </div>
     </div>
+    <?php if ($user): ?>
     <a class="etu-rond" href="<?= e(BASE_URL) ?>/notifications.php" title="Notifications">
       <?= etuIcone('notifications') ?>
       <?php if ($etuNbNotifs > 0): ?><span class="etu-point-rouge" aria-label="<?= (int)$etuNbNotifs ?> non lues"></span><?php endif; ?>
     </a>
-    <a class="etu-profil-pilule" href="<?= e(BASE_URL) ?>/etudiant/profil.php" title="Mon profil">
+    <a class="etu-profil-pilule" href="<?= e(BASE_URL . $etuLienProfil) ?>" title="Mon espace">
       <span class="etu-avatar" aria-hidden="true"><?= e($etuInitiales) ?></span>
       <span class="etu-profil-nom">
-        <strong><?= e(trim($etuIdentite['prenom'] . ' ' . $etuIdentite['nom'])) ?: 'Étudiant' ?></strong>
-        <small>Étudiant</small>
+        <strong><?= e($etuNomAffiche) ?></strong>
+        <small><?= e($etuRoleLibelle) ?></small>
       </span>
     </a>
+    <?php else: ?>
+    <span class="nx-acces">
+      <a class="etu-lien-texte" href="<?= e(BASE_URL) ?>/login.php">Connexion</a>
+      <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/register.php">Inscription</a>
+    </span>
+    <?php endif; ?>
   </div>
 </header>

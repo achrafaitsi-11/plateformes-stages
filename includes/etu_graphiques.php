@@ -6,7 +6,7 @@
  *  - la CSP du site interdit le JavaScript dans les pages ;
  *  - aucune dépendance à télécharger : le graphique est dans le HTML dès le chargement ;
  *  - chaque point a une info-bulle (<title>) lisible au survol, sans script.
- * Les couleurs viennent des classes CSS (assets/css/etudiant.css) : etu-c-glacier, etu-c-rouge…
+ * Les couleurs viennent des classes CSS (assets/css/style.css) : etu-c-glacier, etu-c-rouge…
  * Toutes ces fonctions renvoient du HTML déjà échappé.
  */
 

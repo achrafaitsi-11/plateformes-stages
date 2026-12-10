@@ -222,7 +222,7 @@
 
   // ---------------------------------------------------------------------------
   // 8. Fondu de sortie entre pages, seulement si le navigateur ne gère pas
-  //    les View Transitions (qui s'en chargent déjà dans etudiant.css).
+  //    les View Transitions (qui s'en chargent déjà dans style.css).
   // ---------------------------------------------------------------------------
   if (!window.CSSViewTransitionRule) {
     document.addEventListener('click', function (ev) {
