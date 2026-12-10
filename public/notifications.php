@@ -2,30 +2,20 @@
 require __DIR__ . '/../includes/bootstrap.php';
 $user = requireRole(['etudiant', 'entreprise', 'pedago', 'admin']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-    if (($_POST['action'] ?? '') === 'tout_lire') {
-        marquerToutesNotificationsLues((int)$user['id']);
-        flash('success', 'Toutes les notifications sont marquées comme lues.');
-    }
-    redirect('/notifications.php');
-}
-
+// Les notifications non lues restent mises en évidence sur cette page, mais sont marquées comme lues
+// dès l'ouverture : la pastille rouge de la barre du haut disparaît quand on quitte la page.
+// (Marquer AVANT le header : il affiche le compteur à jour.)
 $notifications = listerNotifications((int)$user['id']);
 $nonLues = nombreNotificationsNonLues((int)$user['id']);
+if ($nonLues > 0) {
+    marquerToutesNotificationsLues((int)$user['id']);
+}
 
 $pageTitle = 'Notifications';
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Notifications <?php if ($nonLues > 0): ?><span class="badge bg-danger"><?= (int)$nonLues ?></span><?php endif; ?></h1>
-  <?php if ($nonLues > 0): ?>
-    <form method="post">
-      <?= csrf_field() ?>
-      <input type="hidden" name="action" value="tout_lire">
-      <button class="btn btn-outline-secondary btn-sm" type="submit">Tout marquer comme lu</button>
-    </form>
-  <?php endif; ?>
+  <h1 class="h3 mb-0">Notifications <?php if ($nonLues > 0): ?><span class="badge bg-danger"><?= (int)$nonLues ?> <?= $nonLues > 1 ? 'nouvelles' : 'nouvelle' ?></span><?php endif; ?></h1>
 </div>
 
 <?php if (!$notifications): ?>
