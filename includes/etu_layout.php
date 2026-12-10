@@ -67,8 +67,8 @@ const ETU_ROLES = [
     'admin'      => ['Administrateur', '/admin/index.php'],
 ];
 $etuRole = $user['role'] ?? null;
-$etuRoleLibelle = ETU_ROLES[$etuRole][0] ?? '';
-$etuLienProfil  = ETU_ROLES[$etuRole][1] ?? '/index.php';
+$etuRoleLibelle = $etuRole !== null ? (ETU_ROLES[$etuRole][0] ?? '') : '';
+$etuLienProfil  = $etuRole !== null ? (ETU_ROLES[$etuRole][1] ?? '/index.php') : '/index.php';
 $etuNomAffiche  = '';
 if ($etuRole === 'etudiant' || $etuRole === 'pedago') {
     $table = $etuRole === 'etudiant' ? 'etudiants' : 'responsables_pedago';
@@ -151,7 +151,9 @@ $etuNbMsgs    = ($user && $etuAvecMessages) ? nombreMessagesNonLus((int)$user['i
     <input type="search" name="q" placeholder="Rechercher une offre, une entreprise, une compétence…" maxlength="100" aria-label="Rechercher une offre">
   </form>
   <?php endif; ?>
+  <?php if ($user): ?>
   <span class="etu-fil"<?= $etuRole === 'etudiant' ? '' : ' style="margin-left:auto"' ?>><strong><?= e($pageTitle) ?></strong></span>
+  <?php endif; ?>
   <div class="etu-topbar-actions">
     <!-- Sélecteur de thème : l'icône ouvre une liste verticale ; le choix s'applique tout de suite (etudiant.js) -->
     <div class="etu-themes" id="etu-themes">
