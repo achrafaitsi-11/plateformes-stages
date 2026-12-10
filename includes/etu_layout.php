@@ -112,11 +112,6 @@ $etuNbMsgs    = ($user && $etuAvecMessages) ? nombreMessagesNonLus((int)$user['i
 
     <span class="etu-separateur" aria-hidden="true"></span>
 
-    <a class="etu-lien" href="<?= e(BASE_URL) ?>/notifications.php" title="Notifications">
-      <?= etuIcone('notifications') ?>
-      <span class="etu-libelle">Notifications</span>
-      <?php if ($etuNbNotifs > 0): ?><span class="etu-pastille"><?= $etuNbNotifs > 99 ? '99+' : (int)$etuNbNotifs ?></span><?php endif; ?>
-    </a>
     <?php if ($etuAvecMessages): ?>
     <a class="etu-lien" href="<?= e(BASE_URL) ?>/messages.php" title="Messages">
       <?= etuIcone('messages') ?>
