@@ -124,8 +124,12 @@ function menuPourRole(string $role): array
     $tous = [
         'etudiant' => [
             ['Tableau de bord', '/etudiant/index.php'],
+            ['Statistiques', '/etudiant/statistiques.php'],
             ['Offres', '/offres.php'],
             ['Mes candidatures', '/etudiant/candidatures.php'],
+            ['Favoris', '/etudiant/favoris.php'],
+            ['Mon stage', '/etudiant/mon_stage.php'],
+            ['Mon profil', '/etudiant/profil.php'],
             ['Mon CV', '/etudiant/cv.php'],
         ],
         'entreprise' => [
@@ -142,8 +146,13 @@ function menuPourRole(string $role): array
         ],
         'admin' => [
             ['Tableau de bord', '/admin/index.php'],
+            ['Entreprises', '/admin/validation_entreprises.php'],
+            ['Étudiants', '/admin/validation_etudiants.php'],
             ['Utilisateurs', '/admin/utilisateurs.php'],
-            ['Entreprises', '/admin/entreprises.php'],
+            ['Pédagos', '/admin/pedagos.php'],
+            ['Domaines', '/admin/domaines.php'],
+            ['Paramètres', '/admin/parametres.php'],
+            ['Audit', '/admin/journal_audit.php'],
         ],
     ];
     $base = dirname(__DIR__) . '/public';

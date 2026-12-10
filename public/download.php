@@ -4,6 +4,7 @@
  *   download.php?t=cv&id=12        CV : propriétaire, entreprise destinataire d'une candidature, pedago, admin
  *   download.php?t=logo&id=3       logo d'entreprise : public
  *   download.php?t=justificatif&id=3  justificatif entreprise : propriétaire ou admin
+ *   download.php?t=certification&id=5 justificatif PDF d'une certification : l'étudiant, pedago, admin (M4)
  * TODO M1/M6 : lettres, rapports, attestations (même schéma : vérifier le droit, puis servir).
  */
 require __DIR__ . '/../includes/bootstrap.php';
@@ -70,6 +71,42 @@ if ($type === 'cv') {
     envoyerFichier('cv', $cv['fichier'], 'cv-' . $id . '.pdf');
 }
 
+if ($type === 'certification') {
+    $s = $pdo->prepare('SELECT fichier, etudiant_id FROM certifications WHERE id = ?');
+    $s->execute([$id]);
+    $ct = $s->fetch();
+    if (!$ct || !$ct['fichier']) {
+        http_response_code(404);
+        exit('Fichier introuvable.');
+    }
+    $ok = in_array($user['role'], ['admin', 'pedago'], true)
+        || ($user['role'] === 'etudiant' && currentProfileId('etudiants') === (int)$ct['etudiant_id']);
+    $ok || refuser();
+    envoyerFichier('certifications', $ct['fichier'], 'certification-' . $id . '.pdf');
+}
+
+if ($type === 'rapport') {
+    // Rapport de stage : l'étudiant du stage, l'entreprise du stage, le pédagogique et l'admin.
+    $s = $pdo->prepare(
+        'SELECT r.fichier, r.version, st.etudiant_id, st.entreprise_id
+         FROM rapports_stage r JOIN stages st ON st.id = r.stage_id WHERE r.id = ?'
+    );
+    $s->execute([$id]);
+    $rap = $s->fetch();
+    if (!$rap) {
+        http_response_code(404);
+        exit('Fichier introuvable.');
+    }
+    $ok = in_array($user['role'], ['admin', 'pedago'], true);
+    if ($user['role'] === 'etudiant') {
+        $ok = currentProfileId('etudiants') === (int)$rap['etudiant_id'];
+    } elseif ($user['role'] === 'entreprise') {
+        $ok = currentProfileId('entreprises') === (int)$rap['entreprise_id'];
+    }
+    $ok || refuser();
+    envoyerFichier('rapports', $rap['fichier'], 'rapport-v' . (int)$rap['version'] . '.pdf');
+}
+
 if ($type === 'justificatif') {
     $s = $pdo->prepare('SELECT justificatif, user_id FROM entreprises WHERE id = ?');
     $s->execute([$id]);
@@ -80,6 +117,18 @@ if ($type === 'justificatif') {
     }
     ($user['role'] === 'admin' || (int)$e['user_id'] === (int)$user['id']) || refuser();
     envoyerFichier('justificatifs', $e['justificatif'], 'justificatif-' . $id);
+}
+
+if ($type === 'certificat') {
+    $s = $pdo->prepare('SELECT certificat_scolarite, user_id FROM etudiants WHERE id = ?');
+    $s->execute([$id]);
+    $e = $s->fetch();
+    if (!$e) {
+        http_response_code(404);
+        exit('Fichier introuvable.');
+    }
+    ($user['role'] === 'admin' || (int)$e['user_id'] === (int)$user['id']) || refuser();
+    envoyerFichier('justificatifs', $e['certificat_scolarite'], 'certificat-' . $id . '.pdf');
 }
 
 http_response_code(404);

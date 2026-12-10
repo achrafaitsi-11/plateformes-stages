@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 /**
  * Contrat M1 : enregistre un fichier envoyé de façon sécurisée.
- *   $dossier : 'cv' | 'lettres' | 'justificatifs' | 'rapports' | 'logos' | 'photos'
+ *   $dossier : 'cv' | 'lettres' | 'justificatifs' | 'rapports' | 'logos' | 'photos' | 'certifications'
  *   $types   : types MIME autorisés, ex. ['application/pdf']
  * Retourne le nom stocké (aléatoire) ou lève une RuntimeException avec un message affichable.
  * Les fichiers vivent dans storage/ (hors racine web) et sont servis via public/download.php.
  */
 function uploadFichier(array $file, string $dossier, array $types, int $maxBytes): string
 {
-    $dossiersOk = ['cv', 'lettres', 'justificatifs', 'rapports', 'logos', 'photos'];
+    $dossiersOk = ['cv', 'lettres', 'justificatifs', 'rapports', 'logos', 'photos', 'certifications'];
     if (!in_array($dossier, $dossiersOk, true)) {
         throw new RuntimeException('Dossier invalide.');
     }
