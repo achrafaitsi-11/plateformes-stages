@@ -85,11 +85,12 @@ function statJson(array $donnees): string
     return e(json_encode($donnees, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE));
 }
 
+// [titre, type, libellés, valeurs, unité au singulier (le JS ajoute le pluriel), codes (couleurs sémantiques)]
 $graphiques = [
-    ['Offres publiées par domaine', 'bar-h', array_column($parDomaine, 'libelle'), array_map('intval', array_column($parDomaine, 'n')), 'offre(s)'],
-    ['Candidatures par statut', 'doughnut', $statutsLibelles, $statutsValeurs, 'candidature(s)'],
-    ['Candidatures par mois (12 derniers mois)', 'line', $moisLibelles, $moisValeurs, 'candidature(s)'],
-    ['Répartition des scores de matching', 'bar', ['0-49', '50-74', '75-100', 'Sans score'], $scoresValeurs, 'candidature(s)'],
+    ['Offres publiées par domaine', 'bar-h', array_column($parDomaine, 'libelle'), array_map('intval', array_column($parDomaine, 'n')), 'offre', []],
+    ['Candidatures par statut', 'doughnut', $statutsLibelles, $statutsValeurs, 'candidature', array_keys(STATUTS_CANDIDATURE_META)],
+    ['Candidatures par mois (12 derniers mois)', 'line', $moisLibelles, $moisValeurs, 'candidature', []],
+    ['Répartition des scores de matching', 'doughnut', ['0-49', '50-74', '75-100', 'Sans score'], $scoresValeurs, 'candidature', ['score_faible', 'score_moyen', 'score_fort', 'score_sans']],
 ];
 
 $cartes = [
@@ -131,7 +132,7 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="row g-3 mb-4">
-  <?php foreach ($graphiques as $i => [$titre, $type, $libelles, $valeurs, $unite]): ?>
+  <?php foreach ($graphiques as $i => [$titre, $type, $libelles, $valeurs, $unite, $codes]): ?>
     <div class="col-lg-6">
       <div class="card h-100">
         <div class="card-header fw-semibold"><?= e($titre) ?></div>
@@ -142,7 +143,8 @@ require __DIR__ . '/../../includes/header.php';
             <div class="stat-graphique">
               <canvas id="graphique-<?= (int)$i ?>" class="js-stat-graphique" role="img" aria-label="<?= e($titre) ?>"
                       data-type="<?= e($type) ?>" data-unite="<?= e($unite) ?>"
-                      data-libelles="<?= statJson($libelles) ?>" data-valeurs="<?= statJson($valeurs) ?>"></canvas>
+                      data-libelles="<?= statJson($libelles) ?>" data-valeurs="<?= statJson($valeurs) ?>"
+                      <?php if ($codes): ?>data-codes="<?= statJson($codes) ?>"<?php endif; ?>></canvas>
             </div>
           <?php endif; ?>
         </div>
