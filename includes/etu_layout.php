@@ -38,6 +38,10 @@ function etuIcone(string $nom): string
         'reglages'      => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
         'journal'       => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         'recherche'     => '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+        'dossier'       => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+        'badge'         => '<circle cx="12" cy="9" r="6"/><path d="m8.5 14.2-1.5 7.3 5-3 5 3-1.5-7.3"/>',
+        'bouclier'      => '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+        'drapeau'       => '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
         'cible'         => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
         'page'          => '<circle cx="12" cy="12" r="9"/>',
     ];
@@ -55,6 +59,8 @@ function etuIconePourChemin(string $chemin): string
         'entretiens.php' => 'entretiens', 'stagiaires.php' => 'stage', 'stages.php' => 'stage',
         'validation_entreprises.php' => 'valider', 'validation_etudiants.php' => 'valider',
         'utilisateurs.php' => 'utilisateurs', 'pedagos.php' => 'utilisateurs', 'domaines.php' => 'offres',
+        'categories.php' => 'dossier', 'competences.php' => 'badge',
+        'offres_moderation.php' => 'bouclier', 'signalements.php' => 'drapeau',
         'parametres.php' => 'reglages', 'journal_audit.php' => 'journal',
     ];
     return $correspondances[basename($chemin)] ?? 'page';
@@ -99,6 +105,10 @@ $etuAccueil   = $etuMenu ? $etuMenu[0][1] : '/index.php';
 $etuNbNotifs  = $user ? nombreNotificationsNonLues((int)$user['id']) : 0;
 $etuAvecMessages = in_array($etuRole, ['etudiant', 'entreprise'], true);
 $etuNbMsgs    = ($user && $etuAvecMessages) ? nombreMessagesNonLus((int)$user['id']) : 0;
+// Admin : nombre de signalements ouverts, en pastille sur l'entrée « Signalements » du menu (M5).
+$etuNbSignalements = $etuRole === 'admin'
+    ? (int)getPdo()->query("SELECT COUNT(*) FROM signalements WHERE statut = 'ouvert'")->fetchColumn()
+    : 0;
 ?>
 <?php if ($user): ?>
 <!-- ===================== Barre latérale flottante (isolée, s'ouvre au survol) ===================== -->
@@ -108,6 +118,7 @@ $etuNbMsgs    = ($user && $etuAvecMessages) ? nombreMessagesNonLus((int)$user['i
       <a class="etu-lien" href="<?= e(BASE_URL . $chemin) ?>" title="<?= e($libelle) ?>">
         <?= etuIcone(etuIconePourChemin($chemin)) ?>
         <span class="etu-libelle"><?= e($libelle) ?></span>
+        <?php if ($chemin === '/admin/signalements.php' && $etuNbSignalements > 0): ?><span class="etu-pastille" aria-label="<?= (int)$etuNbSignalements ?> signalement(s) ouvert(s)"><?= $etuNbSignalements > 99 ? '99+' : (int)$etuNbSignalements ?></span><?php endif; ?>
       </a>
     <?php endforeach; ?>
 
