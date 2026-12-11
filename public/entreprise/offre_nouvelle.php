@@ -505,5 +505,5 @@ require __DIR__ . '/../../includes/header.php';
   </div>
 </form>
 
-<script src="<?= e(BASE_URL) ?>/assets/js/entreprise.js"></script>
+<script src="<?= e(asset('js/entreprise.js')) ?>"></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

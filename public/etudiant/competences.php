@@ -152,5 +152,5 @@ require __DIR__ . '/../../includes/header.php';
     </form>
   <?php endif; ?>
 </div>
-<script src="<?= e(BASE_URL) ?>/assets/js/confirm.js"></script>
+<script src="<?= e(asset('js/confirm.js')) ?>"></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

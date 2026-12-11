@@ -251,5 +251,5 @@ require __DIR__ . '/../includes/header.php';
   </section>
 </div>
 
-<script src="<?= e(BASE_URL) ?>/assets/js/accueil.js" defer></script>
+<script src="<?= e(asset('js/accueil.js')) ?>" defer></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

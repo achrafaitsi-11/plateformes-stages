@@ -231,5 +231,5 @@ require __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
   </section>
 <?php endif; ?>
-<script src="<?= e(BASE_URL) ?>/assets/js/confirm.js"></script>
+<script src="<?= e(asset('js/confirm.js')) ?>"></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

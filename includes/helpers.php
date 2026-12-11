@@ -10,7 +10,19 @@ declare(strict_types=1);
  *   paginer($total, 10) + afficherPagination($p)   pagination avec ?page=N
  *   postTexte('titre', 200), postEntier('id'), dateValide('2027-02-15'), emailValide($x)
  *   menuPourRole($role)                       liens du menu (seules les pages existantes s'affichent)
+ *   asset('css/style.css')                    URL d'un fichier de public/assets/ avec ?v= (cache navigateur)
  */
+
+/**
+ * URL d'un fichier de public/assets/, suivie de ?v=<date de modification>.
+ * Quand le fichier change, l'URL change : le navigateur ne garde plus une vieille version en cache.
+ * À afficher avec e() : <link href="<?= e(asset('css/style.css')) ?>" rel="stylesheet">
+ */
+function asset(string $chemin): string
+{
+    $f = dirname(__DIR__) . '/public/assets/' . $chemin;
+    return BASE_URL . '/assets/' . $chemin . '?v=' . (is_file($f) ? filemtime($f) : '1');
+}
 
 const MESSAGES_ERREUR = [
     403 => 'Accès interdit',
