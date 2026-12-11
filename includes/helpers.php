@@ -143,6 +143,8 @@ function menuPourRole(string $role): array
         'pedago' => [
             ['Tableau de bord', '/pedago/index.php'],
             ['Suivi des stages', '/pedago/stages.php'],
+            ['Étudiants', '/pedago/etudiants.php'],
+            ['Rapports', '/pedago/rapports.php'],
         ],
         'admin' => [
             ['Tableau de bord', '/admin/index.php'],
