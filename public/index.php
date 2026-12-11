@@ -94,9 +94,8 @@ require __DIR__ . '/../includes/header.php';
 ?>
 <!-- Décor 3D (accueil-3d.js) : derrière le contenu, ignoré par les lecteurs d'écran et la souris -->
 <canvas class="accueil-3d" aria-hidden="true"></canvas>
-<button type="button" class="accueil-pause" aria-pressed="false" hidden>
+<button type="button" class="accueil-pause" aria-pressed="false" aria-label="Mettre en pause l'animation" title="Mettre en pause l'animation" hidden>
   <svg class="accueil-pause-icone" viewBox="0 0 24 24" aria-hidden="true"><path class="accueil-icone-pause" d="M9 5v14M15 5v14"/><path class="accueil-icone-lecture" d="M8 5.5v13l11-6.5z"/></svg>
-  <span>Mettre en pause l'animation</span>
 </button>
 <div class="accueil">
 
@@ -104,7 +103,6 @@ require __DIR__ . '/../includes/header.php';
   <section class="accueil-hero" aria-labelledby="accueil-titre" data-forme="sphere">
     <div class="accueil-hero-texte">
       <p class="accueil-marque">
-        <img src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="22">
         <span class="accueil-slogan">Your next opportunity starts here.</span>
       </p>
       <span class="accueil-badge">Plateforme de stages · ENSA El Jadida</span>

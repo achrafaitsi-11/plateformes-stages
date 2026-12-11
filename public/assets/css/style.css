@@ -2579,12 +2579,12 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 .theme-etu.nx-accueil .accueil-intro,
 .theme-etu.nx-accueil .accueil-section-entete p { text-shadow: 0 1px 12px rgba(5, 10, 18, .55); }
 
-/* Bouton « Mettre en pause l'animation » : pilule en verre, en bas à droite */
+/* Bouton « Mettre en pause l'animation » : rond en verre, en bas à droite (texte dans aria-label et title) */
 .theme-etu .accueil-pause {
-  position: fixed; right: 18px; bottom: 18px; z-index: 5;
-  display: inline-flex; align-items: center; gap: .5rem;
-  padding: .5rem .95rem .5rem .75rem; border-radius: 99px;
-  font: inherit; font-size: .8rem; font-weight: 650; color: var(--ink);
+  position: fixed; right: 18px; bottom: 18px; z-index: 5;   /* au-dessus du contenu (1), sous la barre latérale / barre du bas (1040) */
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  color: var(--ink);
   background: var(--glass-strong); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   box-shadow: var(--shadow); cursor: pointer;
@@ -2593,7 +2593,7 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 .theme-etu .accueil-pause:hover { background: var(--surf-hi); border-color: rgba(var(--accent-rgb), .55); }
 .theme-etu .accueil-pause:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .theme-etu .accueil-pause-icone {
-  width: 16px; height: 16px; flex: 0 0 16px;
+  width: 18px; height: 18px; flex: 0 0 18px;
   fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
 }
 .theme-etu .accueil-icone-lecture { display: none; fill: var(--accent); stroke: none; }
@@ -2602,7 +2602,7 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 .theme-etu .accueil-pause[aria-pressed="true"] .accueil-icone-lecture { display: inline; }
 .accueil-sans-3d .theme-etu .accueil-pause { display: none; }
 @media (max-width: 767.98px) {
-  .theme-etu .accueil-pause { right: 12px; bottom: 12px; font-size: .75rem; }
+  .theme-etu .accueil-pause { right: 12px; bottom: 12px; }
   .theme-etu.nx-accueil:not(.nx-public) .accueil-pause { bottom: 96px; }
 }
 
