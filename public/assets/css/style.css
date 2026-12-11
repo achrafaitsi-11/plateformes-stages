@@ -2445,3 +2445,100 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
   .accueil-js .theme-etu .accueil-revele { opacity: 1; transform: none; transition: none; }
   .theme-etu .accueil-offre:hover, .theme-etu .accueil-chip:hover { transform: none; }
 }
+
+/* ---- 32 bis. Offres publiques (offres_publiques.php) : filtres, grille de cartes, pagination compacte ---- */
+.theme-etu .offres-pub-filtres {
+  display: grid; gap: .9rem 1rem; align-items: end;
+  grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)) auto;
+  padding: 1.1rem 1.2rem; border-radius: var(--radius);
+  background: var(--surf); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}
+.theme-etu .offres-pub-filtre { min-width: 0; }
+.theme-etu .offres-pub-filtre .form-label { font-size: .78rem; font-weight: 650; margin-bottom: .3rem; }
+.theme-etu .offres-pub-filtre-boutons { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
+.theme-etu .offres-pub-reinit { color: var(--glacier-deep); font-weight: 600; font-size: .88rem; }
+.theme-etu .offres-pub-compte { margin: 0; color: var(--muted); font-size: .9rem; }
+
+.theme-etu .offres-pub-grille { display: grid; gap: 1.2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.theme-etu .offres-pub-carte {
+  display: flex; flex-direction: column; gap: .9rem; min-width: 0;
+  padding: 1.3rem; border-radius: var(--radius);
+  background: var(--glass); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+  transition: transform .45s var(--ease), box-shadow .45s var(--ease), border-color .35s var(--ease), background-color .35s var(--ease);
+}
+.theme-etu .offres-pub-carte:hover, .theme-etu .offres-pub-carte:focus-within {
+  -webkit-transform: translateY(-5px); transform: translateY(-5px);
+  box-shadow: var(--shadow-hover); border-color: rgba(var(--glacier-rgb), .6); background: var(--surf-hi);
+}
+.theme-etu .offres-pub-entete { display: flex; align-items: flex-start; gap: .85rem; min-width: 0; }
+.theme-etu .offres-pub-entete-texte { min-width: 0; flex: 1; }
+.theme-etu .offres-pub-avatar {
+  flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1.1rem; color: var(--on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 18px -10px rgba(var(--accent-rgb), .8);
+}
+/* Titre sur 2 lignes maximum (repli : hauteur limitée si line-clamp n'est pas géré) */
+.theme-etu .offres-pub-titre {
+  margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.35;
+  max-height: 2.7em; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  word-wrap: break-word; overflow-wrap: break-word;
+}
+.theme-etu .offres-pub-titre a { color: var(--ink); }
+.theme-etu .offres-pub-titre a:hover, .theme-etu .offres-pub-titre a:focus-visible { color: var(--accent); }
+.theme-etu .offres-pub-entreprise { margin: .25rem 0 0; color: var(--glacier-deep); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-etu .offres-pub-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.theme-etu .offres-pub-badge {
+  padding: .22rem .65rem; border-radius: 99px; font-size: .74rem; font-weight: 600;
+  color: var(--glacier-deep); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12);
+}
+.theme-etu .offres-pub-badge-domaine { color: var(--accent); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .3); }
+.theme-etu .offres-pub-infos {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0;
+  padding: .75rem 0 0; border-top: 1px solid rgba(255, 255, 255, .08);
+}
+.theme-etu .offres-pub-infos dt { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.theme-etu .offres-pub-infos dd { margin: .15rem 0 0; font-size: .84rem; color: var(--ink); }
+.theme-etu .offres-pub-boutons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; }
+
+/* Pagination compacte : centrée, sur plusieurs lignes si nécessaire */
+.theme-etu .pagination-compacte { justify-content: center; gap: .35rem; margin: 1rem 0 0; }
+.theme-etu .pagination-compacte .page-link { border-radius: var(--radius-sm); min-width: 2.5rem; text-align: center; }
+.theme-etu .pagination-compacte .page-item.disabled .page-link { background: transparent; border-color: transparent; }
+
+@media (max-width: 1199.98px) {
+  .theme-etu .offres-pub-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 991.98px) {
+  .theme-etu .offres-pub-filtres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-etu .offres-pub-filtre-large, .theme-etu .offres-pub-filtre-boutons { grid-column: 1 / -1; }
+}
+@media (max-width: 767.98px) {
+  .theme-etu .offres-pub-grille, .theme-etu .offres-pub-filtres { grid-template-columns: minmax(0, 1fr); }
+  .theme-etu .offres-pub-filtre-boutons .btn { flex: 1 1 auto; }
+  .theme-etu .pagination-compacte .page-link { min-width: 2.2rem; padding-left: .55rem; padding-right: .55rem; }
+}
+@media (max-width: 399.98px) {
+  .theme-etu .offres-pub-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-etu .offres-pub-carte, .theme-etu .offres-pub-carte:hover, .theme-etu .offres-pub-carte:focus-within { transition: none; -webkit-transform: none; transform: none; }
+}
+/* Barre du haut des visiteurs sur téléphone : logo + thème + Offres + Connexion + Inscription tiennent
+   dans 320-400 px (plus compact) ; en dernier recours, les liens passent à la ligne au lieu de déborder. */
+@media (max-width: 575.98px) {
+  .theme-etu.nx-public .etu-topbar { flex-wrap: wrap; justify-content: flex-end; row-gap: .5rem; gap: .35rem; }
+  .theme-etu.nx-public .etu-marque { height: 40px; padding: 0 10px; margin-right: auto; }
+  .theme-etu.nx-public .etu-logo-court { height: 22px; }
+  .theme-etu.nx-public .etu-topbar-actions { gap: .3rem; min-width: 0; margin-left: 0; }
+  .theme-etu.nx-public .etu-rond { width: 40px; height: 40px; }
+  .theme-etu .etu-topbar .nx-acces { gap: 0; }
+  .theme-etu .etu-topbar .nx-acces .etu-lien-texte { padding: .35rem .4rem; font-size: .82rem; }
+  .theme-etu .etu-topbar .nx-acces .btn { padding: .38rem .65rem; font-size: .82rem; }
+}

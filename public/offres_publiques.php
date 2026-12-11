@@ -182,12 +182,12 @@ require __DIR__ . '/../includes/header.php';
     <p>Offres publiées par des entreprises validées, dont la date limite n'est pas dépassée.</p>
   </div>
 
-  <form method="get" class="accueil-filtres" role="search">
-    <div class="accueil-filtre accueil-filtre-large">
+  <form method="get" class="offres-pub-filtres" role="search" aria-label="Filtrer les offres">
+    <div class="offres-pub-filtre offres-pub-filtre-large">
       <label class="form-label" for="q">Mot-clé</label>
       <input class="form-control" id="q" name="q" maxlength="100" placeholder="titre, mission..." value="<?= e($q) ?>">
     </div>
-    <div class="accueil-filtre">
+    <div class="offres-pub-filtre">
       <label class="form-label" for="categorie">Domaine</label>
       <select class="form-select" id="categorie" name="categorie">
         <option value="">Tous</option>
@@ -196,7 +196,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="accueil-filtre">
+    <div class="offres-pub-filtre">
       <label class="form-label" for="ville">Ville</label>
       <select class="form-select" id="ville" name="ville">
         <option value="">Toutes</option>
@@ -205,7 +205,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="accueil-filtre">
+    <div class="offres-pub-filtre">
       <label class="form-label" for="type">Type de stage</label>
       <select class="form-select" id="type" name="type">
         <option value="">Tous</option>
@@ -214,40 +214,47 @@ require __DIR__ . '/../includes/header.php';
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="accueil-filtre accueil-filtre-boutons">
+    <div class="offres-pub-filtre offres-pub-filtre-boutons">
       <button class="btn btn-primary" type="submit">Filtrer</button>
-      <?php if ($filtresActifs): ?><a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/offres_publiques.php">Réinitialiser</a><?php endif; ?>
+      <?php if ($filtresActifs): ?><a class="offres-pub-reinit" href="<?= e(BASE_URL) ?>/offres_publiques.php">Réinitialiser</a><?php endif; ?>
     </div>
   </form>
 
-  <p class="text-muted"><?= (int)$p['total'] ?> offre<?= $p['total'] > 1 ? 's' : '' ?> trouvée<?= $p['total'] > 1 ? 's' : '' ?></p>
+  <p class="offres-pub-compte" aria-live="polite">
+    <?= (int)$p['total'] ?> offre<?= $p['total'] > 1 ? 's' : '' ?> trouvée<?= $p['total'] > 1 ? 's' : '' ?>
+    <?php if ($p['pages'] > 1): ?> · page <?= (int)$p['page'] ?> sur <?= (int)$p['pages'] ?><?php endif; ?>
+  </p>
   <?php if (!$offres): ?>
     <div class="alert alert-light border">Aucune offre ne correspond à ces critères. Essaie d'enlever un filtre.</div>
   <?php else: ?>
-    <div class="accueil-grille">
-      <?php foreach ($offres as $o): $lien = lienPostuler((int)$o['id'], $user); ?>
-        <article class="accueil-offre">
-          <span class="accueil-offre-logo" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string)$o['raison_sociale'], 0, 1))) ?></span>
-          <h2 class="accueil-offre-titre"><a class="text-decoration-none accueil-offre-lien" href="<?= e(BASE_URL) ?>/offres_publiques.php?id=<?= (int)$o['id'] ?>"><?= e($o['titre']) ?></a></h2>
-          <span class="accueil-offre-entreprise"><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?></span>
-          <span class="accueil-offre-tags">
-            <span class="accueil-tag"><?= e(ETU_TYPES_STAGE[$o['type_stage']] ?? $o['type_stage']) ?></span>
-            <span class="accueil-tag"><?= e(ETU_MODES[$o['mode']] ?? $o['mode']) ?></span>
-            <?php if ($o['categorie']): ?><span class="accueil-tag"><?= e($o['categorie']) ?></span><?php endif; ?>
-          </span>
-          <span class="accueil-offre-limite">
-            <?= e(etuDuree($o['duree_semaines'] !== null ? (int)$o['duree_semaines'] : null)) ?>
-            · <?= $o['remunere'] ? 'Rémunéré' : 'Non rémunéré' ?>
-            · <?= $o['date_limite'] ? 'avant le ' . e(etuDate($o['date_limite'])) : 'sans date limite' ?>
-          </span>
-          <span class="accueil-offre-boutons">
-            <a class="btn btn-sm btn-outline-secondary" href="<?= e(BASE_URL) ?>/offres_publiques.php?id=<?= (int)$o['id'] ?>">Voir le détail</a>
-            <?php if ($lien !== null): ?><a class="btn btn-sm btn-primary" href="<?= e($lien) ?>">Postuler</a><?php endif; ?>
-          </span>
+    <div class="offres-pub-grille">
+      <?php foreach ($offres as $o): $lien = lienPostuler((int)$o['id'], $user); $urlDetail = BASE_URL . '/offres_publiques.php?id=' . (int)$o['id']; ?>
+        <article class="offres-pub-carte">
+          <div class="offres-pub-entete">
+            <span class="offres-pub-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string)$o['raison_sociale'], 0, 1))) ?></span>
+            <div class="offres-pub-entete-texte">
+              <h2 class="offres-pub-titre"><a class="text-decoration-none" href="<?= e($urlDetail) ?>" title="<?= e($o['titre']) ?>"><?= e($o['titre']) ?></a></h2>
+              <p class="offres-pub-entreprise"><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?></p>
+            </div>
+          </div>
+          <ul class="offres-pub-badges" aria-label="Caractéristiques">
+            <li class="offres-pub-badge"><?= e(ETU_TYPES_STAGE[$o['type_stage']] ?? $o['type_stage']) ?></li>
+            <li class="offres-pub-badge"><?= e(ETU_MODES[$o['mode']] ?? $o['mode']) ?></li>
+            <?php if ($o['categorie']): ?><li class="offres-pub-badge offres-pub-badge-domaine"><?= e($o['categorie']) ?></li><?php endif; ?>
+          </ul>
+          <dl class="offres-pub-infos">
+            <div><dt>Durée</dt><dd><?= $o['duree_semaines'] !== null ? (int)$o['duree_semaines'] . ' sem.' : 'Non précisée' ?></dd></div>
+            <div><dt>Rémunération</dt><dd><?= $o['remunere'] ? 'Rémunéré' : 'Non rémunéré' ?></dd></div>
+            <div><dt>Date limite</dt><dd><?= $o['date_limite'] ? e(etuDate($o['date_limite'])) : 'Aucune' ?></dd></div>
+          </dl>
+          <div class="offres-pub-boutons">
+            <a class="btn btn-sm btn-outline-secondary" href="<?= e($urlDetail) ?>">Voir le détail<span class="visually-hidden"> : <?= e($o['titre']) ?></span></a>
+            <?php if ($lien !== null): ?><a class="btn btn-sm btn-primary" href="<?= e($lien) ?>">Postuler<span class="visually-hidden"> : <?= e($o['titre']) ?></span></a><?php endif; ?>
+          </div>
         </article>
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
-  <?php afficherPagination($p); ?>
+  <?php afficherPagination($p, true); ?>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
