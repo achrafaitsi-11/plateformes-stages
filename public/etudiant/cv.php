@@ -172,5 +172,5 @@ $maxMo = rtrim(rtrim(number_format(MAX_CV_BYTES / 1048576, 1, '.', ''), '0'), '.
     </div>
   </div>
 </form>
-<script src="<?= e(BASE_URL) ?>/assets/js/confirm.js"></script>
+<script src="<?= e(asset('js/confirm.js')) ?>"></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

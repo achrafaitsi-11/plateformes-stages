@@ -12,7 +12,7 @@
  *  - taux de réponse, taux d'entretien, délai moyen de première réponse ;
  *  - marché : offres ouvertes, part rémunérée, gratification et durée moyennes, modes, villes ;
  *  - compétences les plus demandées et part que l'étudiant maîtrise déjà ;
- *  - affinité des offres avec le profil (indicateur simple propre à M4, voir etuAffinite) ;
+ *  - affinité des offres avec le profil (score officiel calculerScore() de M5, voir etuAffinite) ;
  *  - échéances proches et activité récente.
  */
 
@@ -185,34 +185,15 @@ function etuStatCompetencesMarche(PDO $pdo, int $etudiantId): array
 }
 
 /**
- * Affinité d'une offre avec le profil (0 à 100). Indicateur simple et transparent :
- *   compétences en commun 50 pts · domaine 15 · type de stage 10 · mode 10 · ville 10 · rémunération 5.
- * Un critère que l'étudiant n'a pas renseigné donne la moitié des points (neutre).
- * Ce n'est pas le moteur de matching officiel (calculerScore de M5) : c'est un repère
- * affiché sur le tableau de bord, qui pourra être remplacé par lui (T68).
+ * Affinité d'une offre avec le profil (0 à 100) : c'est le score officiel de matching
+ * (calculerScore() de includes/matching.php), pour que le tableau de bord affiche
+ * le même chiffre que celui enregistré sur les candidatures.
+ * $prefs : idéalement l'étudiant chargé par chargerEtudiantMatching() (préférences,
+ * filière, compétences). $offre : une ligne d'offres, avec 'competences' si déjà connues.
  */
 function etuAffinite(array $offre, array $prefs): int
 {
-    $score = (int)$offre['requis'] > 0 ? 50 * (int)$offre['commun'] / (int)$offre['requis'] : 25;
-
-    $critere = function ($pref, bool $ok, int $points): float {
-        if ($pref === null || $pref === '') {
-            return $points / 2;
-        }
-        return $ok ? $points : 0;
-    };
-    $score += $critere($prefs['pref_domaine_id'], (string)$prefs['pref_domaine_id'] === (string)$offre['categorie_id'], 15);
-    $score += $critere($prefs['pref_type'], $prefs['pref_type'] === $offre['type_stage'], 10);
-    $score += $critere($prefs['pref_mode'], $prefs['pref_mode'] === $offre['mode'], 10);
-
-    $villes = array_map('mb_strtolower', json_decode((string)$prefs['pref_villes'], true) ?: []);
-    $score += $critere($villes ? 'oui' : null,
-        $offre['mode'] === 'distance' || in_array(mb_strtolower((string)$offre['ville']), $villes, true), 10);
-
-    $score += $critere($prefs['pref_remuneration'],
-        (int)$offre['remunere'] === 1 && (float)$offre['montant'] >= (float)$prefs['pref_remuneration'], 5);
-
-    return (int)round(min($score, 100));
+    return calculerScore($prefs, $offre);
 }
 
 /**
@@ -221,13 +202,12 @@ function etuAffinite(array $offre, array $prefs): int
  */
 function etuStatOffresPourMoi(PDO $pdo, int $etudiantId, int $limite = 4): array
 {
-    $q = $pdo->prepare('SELECT pref_domaine_id, pref_type, pref_mode, pref_villes, pref_remuneration FROM etudiants WHERE id = ?');
-    $q->execute([$etudiantId]);
-    $prefs = $q->fetch() ?: [];
+    // Étudiant chargé une seule fois (préférences + filière + compétences).
+    $etudiant = chargerEtudiantMatching($etudiantId) ?? ['competences' => []];
 
     $q = $pdo->prepare(
         "SELECT o.id, o.titre, o.ville, o.mode, o.type_stage, o.categorie_id, o.remunere, o.montant,
-                o.duree_semaines, en.raison_sociale,
+                o.duree_semaines, o.niveaux_vises, o.filieres_visees, en.raison_sociale,
                 (SELECT COUNT(*) FROM offre_competences oc WHERE oc.offre_id = o.id) AS requis,
                 (SELECT COUNT(*) FROM offre_competences oc
                    JOIN competences_etudiant ce ON ce.competence_id = oc.competence_id AND ce.etudiant_id = ?
@@ -239,9 +219,23 @@ function etuStatOffresPourMoi(PDO $pdo, int $etudiantId, int $limite = 4): array
     );
     $q->execute([$etudiantId, $etudiantId]);
     $offres = $q->fetchAll();
+
+    // Compétences de toutes ces offres en une seule requête (pas une requête par offre).
+    $competences = [];
+    if ($offres) {
+        $ids = array_map(fn($o) => (int)$o['id'], $offres);
+        $q = $pdo->prepare(
+            'SELECT offre_id, competence_id, obligatoire FROM offre_competences
+             WHERE offre_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+        );
+        $q->execute($ids);
+        foreach ($q->fetchAll() as $l) {
+            $competences[(int)$l['offre_id']][(int)$l['competence_id']] = (int)$l['obligatoire'];
+        }
+    }
+
     foreach ($offres as &$o) {
-        $o['affinite'] = etuAffinite($o, $prefs + ['pref_domaine_id' => null, 'pref_type' => null,
-            'pref_mode' => null, 'pref_villes' => null, 'pref_remuneration' => null]);
+        $o['affinite'] = etuAffinite($o + ['competences' => $competences[(int)$o['id']] ?? []], $etudiant);
     }
     unset($o);
     usort($offres, fn($a, $b) => $b['affinite'] <=> $a['affinite']);

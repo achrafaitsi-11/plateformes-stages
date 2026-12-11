@@ -1,5 +1,5 @@
 <?php
-/** Variables attendues avant l'include : $pageTitle (string). */
+/** Variables attendues avant l'include : $pageTitle (string). Facultatif : $classeBody (classe(s) CSS en plus sur <body>). */
 $pageTitle = $pageTitle ?? 'NEXORA';
 $user = currentUser();
 // Thème NEXORA (ex-thème « glace » de M4) : un seul style pour tous les rôles et pour les visiteurs.
@@ -19,9 +19,9 @@ require_once __DIR__ . '/etu_themes.php';   // liste des thèmes de couleur + th
   <meta name="theme-color" content="#0E1424">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5/index.css" rel="stylesheet">
-  <link href="<?= e(BASE_URL) ?>/assets/css/style.css" rel="stylesheet">
+  <link href="<?= e(asset('css/style.css')) ?>" rel="stylesheet">
 </head>
-<body class="theme-etu<?= $user ? '' : ' nx-public' ?>" data-bs-theme="dark" data-etu-theme="<?= e(etuThemeCourant()) ?>">
+<body class="theme-etu<?= $user ? '' : ' nx-public' ?><?= ($classeBody ?? '') !== '' ? ' ' . e($classeBody) : '' ?>" data-bs-theme="dark" data-etu-theme="<?= e(etuThemeCourant()) ?>">
 <?php
 // Barre latérale + barre du haut (M4, généralisées à tous les rôles).
 // Exécutée dans une fonction : ses variables restent locales et ne peuvent plus écraser celles de la page

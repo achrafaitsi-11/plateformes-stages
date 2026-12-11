@@ -10,7 +10,19 @@ declare(strict_types=1);
  *   paginer($total, 10) + afficherPagination($p)   pagination avec ?page=N
  *   postTexte('titre', 200), postEntier('id'), dateValide('2027-02-15'), emailValide($x)
  *   menuPourRole($role)                       liens du menu (seules les pages existantes s'affichent)
+ *   asset('css/style.css')                    URL d'un fichier de public/assets/ avec ?v= (cache navigateur)
  */
+
+/**
+ * URL d'un fichier de public/assets/, suivie de ?v=<date de modification>.
+ * Quand le fichier change, l'URL change : le navigateur ne garde plus une vieille version en cache.
+ * À afficher avec e() : <link href="<?= e(asset('css/style.css')) ?>" rel="stylesheet">
+ */
+function asset(string $chemin): string
+{
+    $f = dirname(__DIR__) . '/public/assets/' . $chemin;
+    return BASE_URL . '/assets/' . $chemin . '?v=' . (is_file($f) ? filemtime($f) : '1');
+}
 
 const MESSAGES_ERREUR = [
     403 => 'Accès interdit',
@@ -67,8 +79,10 @@ function paginer(int $total, int $parPage = 10): array
 /**
  * Barre de pagination Bootstrap. Conserve les autres paramètres GET (filtres, recherche).
  * Dans la requête SQL : LIMIT :limite OFFSET :offset avec $p['parPage'] et $p['offset'] (entiers).
+ * $compacte = true : « ‹ Précédent 1 … 4 5 6 … 28 Suivant › » (première, dernière, page courante et ses
+ * voisines). Par défaut (false) : toutes les pages, comme avant.
  */
-function afficherPagination(array $p): void
+function afficherPagination(array $p, bool $compacte = false): void
 {
     if ($p['pages'] <= 1) {
         return;
@@ -78,6 +92,36 @@ function afficherPagination(array $p): void
         $q['page'] = $n;
         return e(strtok($_SERVER['REQUEST_URI'] ?? '', '?') . '?' . http_build_query($q));
     };
+    if ($compacte) {
+        $page = (int)$p['page'];
+        $pages = (int)$p['pages'];
+        // Pages à montrer : 1, la dernière, la courante et une voisine de chaque côté.
+        $numeros = array_unique([1, $pages, $page - 1, $page, $page + 1]);
+        $numeros = array_filter($numeros, fn($n) => $n >= 1 && $n <= $pages);
+        sort($numeros);
+        echo '<nav aria-label="Pagination"><ul class="pagination pagination-compacte flex-wrap">';
+        echo $page > 1
+            ? '<li class="page-item"><a class="page-link" href="' . $lien($page - 1) . '" rel="prev"><span aria-hidden="true">‹</span> Précédent</a></li>'
+            : '<li class="page-item disabled"><span class="page-link"><span aria-hidden="true">‹</span> Précédent</span></li>';
+        $precedent = 0;
+        foreach ($numeros as $n) {
+            if ($n - $precedent === 2) {
+                // Un seul numéro manquant : on l'affiche plutôt qu'une ellipse.
+                echo '<li class="page-item"><a class="page-link" href="' . $lien($n - 1) . '">' . ($n - 1) . '</a></li>';
+            } elseif ($n - $precedent > 2) {
+                echo '<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>';
+            }
+            echo $n === $page
+                ? '<li class="page-item active" aria-current="page"><span class="page-link">' . $n . '</span></li>'
+                : '<li class="page-item"><a class="page-link" href="' . $lien($n) . '">' . $n . '</a></li>';
+            $precedent = $n;
+        }
+        echo $page < $pages
+            ? '<li class="page-item"><a class="page-link" href="' . $lien($page + 1) . '" rel="next">Suivant <span aria-hidden="true">›</span></a></li>'
+            : '<li class="page-item disabled"><span class="page-link">Suivant <span aria-hidden="true">›</span></span></li>';
+        echo '</ul></nav>';
+        return;
+    }
     echo '<nav><ul class="pagination">';
     for ($i = 1; $i <= $p['pages']; $i++) {
         $actif = $i === $p['page'] ? ' active' : '';
@@ -126,6 +170,7 @@ function menuPourRole(string $role): array
             ['Tableau de bord', '/etudiant/index.php'],
             ['Statistiques', '/etudiant/statistiques.php'],
             ['Offres', '/offres.php'],
+            ['Matching', '/etudiant/matching.php'],
             ['Mes candidatures', '/etudiant/candidatures.php'],
             ['Favoris', '/etudiant/favoris.php'],
             ['Mon stage', '/etudiant/mon_stage.php'],
@@ -148,6 +193,7 @@ function menuPourRole(string $role): array
         ],
         'admin' => [
             ['Tableau de bord', '/admin/index.php'],
+            ['Statistiques', '/admin/statistiques.php'],
             ['Entreprises', '/admin/validation_entreprises.php'],
             ['Étudiants', '/admin/validation_etudiants.php'],
             ['Utilisateurs', '/admin/utilisateurs.php'],

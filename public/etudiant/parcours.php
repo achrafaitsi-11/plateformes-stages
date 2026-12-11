@@ -303,5 +303,5 @@ require __DIR__ . '/../../includes/header.php';
     <div class="col-md-3 d-grid"><button class="btn btn-primary" type="submit">Ajouter</button></div>
   </form>
 </section>
-<script src="<?= e(BASE_URL) ?>/assets/js/confirm.js"></script>
+<script src="<?= e(asset('js/confirm.js')) ?>"></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

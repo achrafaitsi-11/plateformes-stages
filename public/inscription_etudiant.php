@@ -267,7 +267,7 @@ require __DIR__ . '/../includes/header.php';
           <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/register.php">Changer de profil</a>
         </div>
       </form>
-      <script src="<?= e(BASE_URL) ?>/assets/js/inscription.js" defer></script>
+      <script src="<?= e(asset('js/inscription.js')) ?>" defer></script>
     <?php endif; ?>
   </div>
 </div>
