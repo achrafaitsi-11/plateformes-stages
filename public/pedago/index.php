@@ -13,19 +13,42 @@ $stmtPed->execute([$pedagoId]);
 $pedago = exigerTrouve($stmtPed->fetch(), 'Profil pédagogique introuvable.');
 
 // Compteurs globaux
-$nbAValider = (int)$pdo->query("SELECT COUNT(*) FROM stages WHERE statut = 'a_valider'")->fetchColumn();
-$nbEnCours = (int)$pdo->query("SELECT COUNT(*) FROM stages WHERE statut IN ('valide', 'en_cours')")->fetchColumn();
-$nbRapportAttente = (int)$pdo->query("SELECT COUNT(*) FROM stages WHERE statut IN ('rapport_depose', 'rapport_en_revision')")->fetchColumn();
-$nbTermines = (int)$pdo->query("SELECT COUNT(*) FROM stages WHERE statut IN ('rapport_valide', 'termine')")->fetchColumn();
-$nbRapportsARelire = (int)$pdo->query("SELECT COUNT(*) FROM rapports_stage WHERE statut IN ('depose', 'en_revision')")->fetchColumn();
+// Périmètre : seulement les étudiants de ce responsable
+[$sqlPerimetre, $paramsPerimetre] = pedagoPerimetreSql($pedagoId, 'e', 's');
+$compterStages = static function (string $statuts) use ($pdo, $sqlPerimetre, $paramsPerimetre): int {
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM stages s JOIN etudiants e ON e.id = s.etudiant_id
+         WHERE s.statut IN (' . $statuts . ') AND ' . $sqlPerimetre
+    );
+    $stmt->execute($paramsPerimetre);
+    return (int)$stmt->fetchColumn();
+};
+$nbAValider = $compterStages("'a_valider'");
+$nbEnCours = $compterStages("'valide', 'en_cours'");
+$nbRapportAttente = $compterStages("'rapport_depose', 'rapport_en_revision'");
+$nbTermines = $compterStages("'rapport_valide', 'termine'");
+$stmtNbRap = $pdo->prepare(
+    "SELECT COUNT(*) FROM rapports_stage r JOIN stages s ON s.id = r.stage_id JOIN etudiants e ON e.id = s.etudiant_id
+     WHERE r.statut IN ('depose', 'en_revision') AND " . $sqlPerimetre
+);
+$stmtNbRap->execute($paramsPerimetre);
+$nbRapportsARelire = (int)$stmtNbRap->fetchColumn();
 $nbTotalStages = $nbAValider + $nbEnCours + $nbRapportAttente + $nbTermines;
 
 $stmtMesStages = $pdo->prepare('SELECT COUNT(*) FROM stages WHERE encadrant_pedago_id = ?');
 $stmtMesStages->execute([$pedagoId]);
 $nbMesStages = (int)$stmtMesStages->fetchColumn();
 
-$nbEtudiantsTotal = (int)$pdo->query("SELECT COUNT(*) FROM etudiants e JOIN users u ON u.id = e.user_id WHERE u.statut = 'actif'")->fetchColumn();
-$nbEtudiantsPlaces = (int)$pdo->query("SELECT COUNT(DISTINCT etudiant_id) FROM stages WHERE statut NOT IN ('refuse', 'annule')")->fetchColumn();
+[$sqlPerimetreEtu, $paramsPerimetreEtu] = pedagoPerimetreSql($pedagoId, 'e', null);
+$stmtNbEtu = $pdo->prepare("SELECT COUNT(*) FROM etudiants e JOIN users u ON u.id = e.user_id WHERE u.statut = 'actif' AND " . $sqlPerimetreEtu);
+$stmtNbEtu->execute($paramsPerimetreEtu);
+$nbEtudiantsTotal = (int)$stmtNbEtu->fetchColumn();
+$stmtNbPlaces = $pdo->prepare(
+    "SELECT COUNT(DISTINCT s.etudiant_id) FROM stages s JOIN etudiants e ON e.id = s.etudiant_id
+     WHERE s.statut NOT IN ('refuse', 'annule') AND " . $sqlPerimetreEtu
+);
+$stmtNbPlaces->execute($paramsPerimetreEtu);
+$nbEtudiantsPlaces = (int)$stmtNbPlaces->fetchColumn();
 $tauxPlacement = $nbEtudiantsTotal > 0 ? (int)round($nbEtudiantsPlaces / $nbEtudiantsTotal * 100) : 0;
 
 // Données pour le donut (répartition des stages)
@@ -37,20 +60,23 @@ $partsDonut = [
 ];
 
 // Données pour l'histogramme (stages par filière)
-$filieresStats = $pdo->query(
+$stmtFilieresStats = $pdo->prepare(
     "SELECT COALESCE(f.code, 'Autre') AS code, COUNT(s.id) AS nb
      FROM stages s
      JOIN etudiants e ON e.id = s.etudiant_id
      LEFT JOIN filieres f ON f.id = e.filiere_id
+     WHERE " . $sqlPerimetre . "
      GROUP BY f.id, f.code
      ORDER BY nb DESC, code ASC
      LIMIT 6"
-)->fetchAll();
+);
+$stmtFilieresStats->execute($paramsPerimetre);
+$filieresStats = $stmtFilieresStats->fetchAll();
 $filiereLabels = array_map(static fn(array $r): string => (string)$r['code'], $filieresStats);
 $filiereValeurs = array_map(static fn(array $r): int => (int)$r['nb'], $filieresStats);
 
 // Stages à valider en priorité
-$stagesAValider = $pdo->query(
+$stmtStagesAValider = $pdo->prepare(
     "SELECT s.id, s.sujet, s.date_debut, s.date_fin, s.created_at,
             e.id AS etudiant_id, e.nom AS etu_nom, e.prenom AS etu_prenom,
             f.code AS filiere_code,
@@ -59,13 +85,15 @@ $stagesAValider = $pdo->query(
      JOIN etudiants e ON e.id = s.etudiant_id
      JOIN entreprises en ON en.id = s.entreprise_id
      LEFT JOIN filieres f ON f.id = e.filiere_id
-     WHERE s.statut = 'a_valider'
+     WHERE s.statut = 'a_valider' AND " . $sqlPerimetre . "
      ORDER BY s.created_at ASC
      LIMIT 6"
-)->fetchAll();
+);
+$stmtStagesAValider->execute($paramsPerimetre);
+$stagesAValider = $stmtStagesAValider->fetchAll();
 
 // Rapports récents à examiner
-$rapportsARelire = $pdo->query(
+$stmtRapportsARelire = $pdo->prepare(
     "SELECT r.id, r.version, r.statut, r.depose_le, r.stage_id,
             s.sujet, e.id AS etudiant_id, e.nom AS etu_nom, e.prenom AS etu_prenom,
             en.raison_sociale
@@ -73,22 +101,26 @@ $rapportsARelire = $pdo->query(
      JOIN stages s ON s.id = r.stage_id
      JOIN etudiants e ON e.id = s.etudiant_id
      JOIN entreprises en ON en.id = s.entreprise_id
-     WHERE r.statut IN ('depose', 'en_revision')
+     WHERE r.statut IN ('depose', 'en_revision') AND " . $sqlPerimetre . "
      ORDER BY r.depose_le DESC
      LIMIT 6"
-)->fetchAll();
+);
+$stmtRapportsARelire->execute($paramsPerimetre);
+$rapportsARelire = $stmtRapportsARelire->fetchAll();
 
 // Entrées du journal sans commentaire encadrant
-$activitesSansCommentaire = $pdo->query(
+$stmtActivitesSansCommentaire = $pdo->prepare(
     "SELECT a.id, a.semaine, a.description, a.stage_id,
             e.id AS etudiant_id, e.nom AS etu_nom, e.prenom AS etu_prenom
      FROM activites_stage a
      JOIN stages s ON s.id = a.stage_id
      JOIN etudiants e ON e.id = s.etudiant_id
-     WHERE a.commentaire_encadrant IS NULL
+     WHERE a.commentaire_encadrant IS NULL AND " . $sqlPerimetre . "
      ORDER BY a.semaine DESC, a.id DESC
      LIMIT 5"
-)->fetchAll();
+);
+$stmtActivitesSansCommentaire->execute($paramsPerimetre);
+$activitesSansCommentaire = $stmtActivitesSansCommentaire->fetchAll();
 
 $notifications = listerNotifications((int)$user['id'], 5);
 

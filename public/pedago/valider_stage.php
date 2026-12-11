@@ -28,6 +28,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$stageId]);
 $stage = exigerTrouve($stmt->fetch(), 'Stage introuvable.');
+autoriser(pedagoPeutVoirStage($pedagoId, (int)$stageId));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -50,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $chk = $pdo->prepare('SELECT id FROM responsables_pedago WHERE id = ?');
                 $chk->execute([$encadrantId]);
                 exigerTrouve($chk->fetch(), 'Encadrant pédagogique introuvable.');
+                autoriser(encadrantAssignable($encadrantId, (int)$stage['etudiant_id']));
             } else {
                 $encadrantId = null;
             }
@@ -95,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('/pedago/valider_stage.php?id=' . $stageId);
 }
 
-$pedagos = $pdo->query('SELECT id, nom, prenom FROM responsables_pedago ORDER BY nom, prenom')->fetchAll();
+$pedagos = pedagosAssignables((int)$stage['etudiant_id']);
 $transitionsPossibles = STAGES_TRANSITIONS[$stage['statut']] ?? [];
 $peutAttester = in_array($stage['statut'], ['rapport_valide', 'termine'], true);
 

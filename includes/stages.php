@@ -185,3 +185,92 @@ function transitionStatutStage(int $stageId, string $nouveauStatut, ?string $com
         '/entreprise/stagiaires.php'
     );
 }
+
+/* --------------------------------------------------------------------------
+ * Périmètre d'un responsable pédagogique (cahier des charges : « ses étudiants »).
+ * Un responsable voit un étudiant s'il est du même établissement, ou s'il est
+ * son encadrant (sur la fiche étudiant ou sur l'un de ses stages).
+ * ------------------------------------------------------------------------ */
+
+/** Établissement du responsable pédagogique (null si non renseigné). */
+function pedagoEtablissementId(int $pedagoId): ?int
+{
+    static $cache = [];
+    if (!array_key_exists($pedagoId, $cache)) {
+        $stmt = getPdo()->prepare('SELECT etablissement_id FROM responsables_pedago WHERE id = ?');
+        $stmt->execute([$pedagoId]);
+        $val = $stmt->fetchColumn();
+        $cache[$pedagoId] = ($val === false || $val === null) ? null : (int)$val;
+    }
+    return $cache[$pedagoId];
+}
+
+/**
+ * Fragment SQL du périmètre, à ajouter dans un WHERE.
+ * $aliasEtu : alias de la table etudiants ; $aliasStage : alias de stages (null si absent).
+ * Retourne [sql, paramètres].
+ */
+function pedagoPerimetreSql(int $pedagoId, string $aliasEtu = 'e', ?string $aliasStage = 's'): array
+{
+    $conditions = [$aliasEtu . '.encadrant_pedago_id = ?'];
+    $params = [$pedagoId];
+    $etab = pedagoEtablissementId($pedagoId);
+    if ($etab !== null) {
+        $conditions[] = $aliasEtu . '.etablissement_id = ?';
+        $params[] = $etab;
+    }
+    if ($aliasStage !== null) {
+        $conditions[] = $aliasStage . '.encadrant_pedago_id = ?';
+        $params[] = $pedagoId;
+    }
+    return ['(' . implode(' OR ', $conditions) . ')', $params];
+}
+
+/** Le responsable pédagogique peut-il voir ou gérer cet étudiant ? */
+function pedagoPeutVoirEtudiant(int $pedagoId, int $etudiantId): bool
+{
+    [$sql, $params] = pedagoPerimetreSql($pedagoId, 'e', null);
+    $stmt = getPdo()->prepare(
+        'SELECT 1 FROM etudiants e
+         WHERE e.id = ? AND (' . $sql . '
+               OR EXISTS (SELECT 1 FROM stages sx WHERE sx.etudiant_id = e.id AND sx.encadrant_pedago_id = ?))'
+    );
+    $stmt->execute(array_merge([$etudiantId], $params, [$pedagoId]));
+    return $stmt->fetchColumn() !== false;
+}
+
+/** Le responsable pédagogique peut-il voir ou gérer ce stage ? */
+function pedagoPeutVoirStage(int $pedagoId, int $stageId): bool
+{
+    [$sql, $params] = pedagoPerimetreSql($pedagoId, 'e', 's');
+    $stmt = getPdo()->prepare(
+        'SELECT 1 FROM stages s JOIN etudiants e ON e.id = s.etudiant_id WHERE s.id = ? AND ' . $sql
+    );
+    $stmt->execute(array_merge([$stageId], $params));
+    return $stmt->fetchColumn() !== false;
+}
+
+/** Responsables pédagogiques qu'on peut désigner comme encadrant d'un étudiant (même établissement). */
+function pedagosAssignables(int $etudiantId): array
+{
+    $stmt = getPdo()->prepare(
+        'SELECT rp.id, rp.nom, rp.prenom
+         FROM responsables_pedago rp
+         JOIN etudiants e ON e.id = ?
+         WHERE e.etablissement_id IS NULL OR rp.etablissement_id = e.etablissement_id
+         ORDER BY rp.nom, rp.prenom'
+    );
+    $stmt->execute([$etudiantId]);
+    return $stmt->fetchAll();
+}
+
+/** Ce responsable peut-il être désigné encadrant de cet étudiant ? */
+function encadrantAssignable(int $encadrantId, int $etudiantId): bool
+{
+    foreach (pedagosAssignables($etudiantId) as $ped) {
+        if ((int)$ped['id'] === $encadrantId) {
+            return true;
+        }
+    }
+    return false;
+}

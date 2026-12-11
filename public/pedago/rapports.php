@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     );
     $stmtR->execute([$rapportId]);
     $rapport = exigerTrouve($stmtR->fetch(), 'Rapport introuvable.');
+    autoriser(pedagoPeutVoirStage($pedagoId, (int)$rapport['stage_id']));
 
     $pdo->prepare('UPDATE rapports_stage SET statut = ?, commentaire = ? WHERE id = ?')
         ->execute([$nouveauStatut, $commentaire !== '' ? $commentaire : null, $rapportId]);
@@ -61,8 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $statutFiltre = (string)($_GET['statut'] ?? '');
 $stageFiltre = filter_input(INPUT_GET, 'stage_id', FILTER_VALIDATE_INT) ?: 0;
 
-$where = ['1=1'];
-$params = [];
+// Périmètre : seulement les rapports des étudiants de ce responsable
+[$sqlPerimetre, $params] = pedagoPerimetreSql($pedagoId, 'e', 's');
+$where = [$sqlPerimetre];
 if ($statutFiltre !== '' && array_key_exists($statutFiltre, RAPPORTS_STATUTS_META)) {
     $where[] = 'r.statut = ?';
     $params[] = $statutFiltre;

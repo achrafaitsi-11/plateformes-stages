@@ -11,8 +11,9 @@ $filiereFiltre = filter_input(INPUT_GET, 'filiere_id', FILTER_VALIDATE_INT) ?: 0
 $situationFiltre = (string)($_GET['situation'] ?? '');
 $recherche = trim((string)($_GET['q'] ?? ''));
 
-$where = ["u.statut = 'actif'"];
-$params = [];
+// Périmètre : seulement les étudiants de ce responsable
+[$sqlPerimetre, $params] = pedagoPerimetreSql($pedagoId, 'e', 's');
+$where = ["u.statut = 'actif'", $sqlPerimetre];
 
 if ($filiereFiltre > 0) {
     $where[] = 'e.filiere_id = ?';

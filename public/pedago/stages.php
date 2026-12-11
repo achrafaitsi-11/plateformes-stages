@@ -14,15 +14,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stageId = postEntier('stage_id');
 
     if ($action === 'assigner_encadrant' && $stageId !== null) {
-        $stmtS = $pdo->prepare('SELECT id FROM stages WHERE id = ?');
+        $stmtS = $pdo->prepare('SELECT id, etudiant_id FROM stages WHERE id = ?');
         $stmtS->execute([$stageId]);
-        exigerTrouve($stmtS->fetch(), 'Stage introuvable.');
+        $stageCible = exigerTrouve($stmtS->fetch(), 'Stage introuvable.');
+        autoriser(pedagoPeutVoirStage($pedagoId, $stageId));
 
         $nouvelEncadrantId = postEntier('encadrant_pedago_id');
         if ($nouvelEncadrantId !== null && $nouvelEncadrantId > 0) {
             $stmtP = $pdo->prepare('SELECT id FROM responsables_pedago WHERE id = ?');
             $stmtP->execute([$nouvelEncadrantId]);
             exigerTrouve($stmtP->fetch(), 'Encadrant pédagogique introuvable.');
+            autoriser(encadrantAssignable($nouvelEncadrantId, (int)$stageCible['etudiant_id']));
         } else {
             $nouvelEncadrantId = null;
         }
@@ -41,8 +43,9 @@ $filiereFiltre = filter_input(INPUT_GET, 'filiere_id', FILTER_VALIDATE_INT) ?: 0
 $scopeFiltre = (string)($_GET['scope'] ?? '');
 $recherche = trim((string)($_GET['q'] ?? ''));
 
-$where = ['1=1'];
-$params = [];
+// Périmètre : seulement les stages des étudiants de ce responsable
+[$sqlPerimetre, $params] = pedagoPerimetreSql($pedagoId, 'e', 's');
+$where = [$sqlPerimetre];
 
 if ($statutFiltre !== '' && array_key_exists($statutFiltre, STAGES_STATUTS_META)) {
     $where[] = 's.statut = ?';
@@ -120,7 +123,14 @@ $stmt->execute();
 $stages = $stmt->fetchAll();
 
 $filieres = $pdo->query('SELECT id, code, nom AS libelle FROM filieres ORDER BY code')->fetchAll();
-$pedagos = $pdo->query('SELECT id, nom, prenom FROM responsables_pedago ORDER BY nom, prenom')->fetchAll();
+$etabPedago = pedagoEtablissementId($pedagoId);
+if ($etabPedago !== null) {
+    $stmtPeds = $pdo->prepare('SELECT id, nom, prenom FROM responsables_pedago WHERE etablissement_id = ? ORDER BY nom, prenom');
+    $stmtPeds->execute([$etabPedago]);
+    $pedagos = $stmtPeds->fetchAll();
+} else {
+    $pedagos = $pdo->query('SELECT id, nom, prenom FROM responsables_pedago ORDER BY nom, prenom')->fetchAll();
+}
 
 $pageTitle = 'Suivi des stages';
 require __DIR__ . '/../../includes/header.php';

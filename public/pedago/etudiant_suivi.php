@@ -26,6 +26,7 @@ $stmtEtu = $pdo->prepare(
 );
 $stmtEtu->execute([$etudiantId]);
 $etudiant = exigerTrouve($stmtEtu->fetch(), 'Étudiant introuvable.');
+autoriser(pedagoPeutVoirEtudiant($pedagoId, (int)$etudiantId));
 
 // Stage le plus récent de l'étudiant
 $stmtStage = $pdo->prepare(

@@ -31,6 +31,9 @@ $stage = exigerTrouve($stmt->fetch(), 'Stage introuvable.');
 
 if ($user['role'] === 'etudiant') {
     autoriser((int)$stage['etudiant_id'] === currentProfileId('etudiants'));
+} elseif ($user['role'] === 'pedago') {
+    $pedagoIdAtt = currentProfileId('responsables_pedago');
+    autoriser($pedagoIdAtt !== null && pedagoPeutVoirStage($pedagoIdAtt, (int)$stageId));
 }
 
 if (!in_array($stage['statut'], ['rapport_valide', 'termine'], true)) {
