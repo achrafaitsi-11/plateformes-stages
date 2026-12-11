@@ -140,15 +140,8 @@ function changerStatutCandidature(int $candidatureId, string $statut, int $userI
                 $etudiantNom . ' a confirmé le stage pour « ' . $titre . ' ».',
                 '/entreprise/stagiaires.php'
             );
-            $pedagoUserId = trouverUserIdPedago($cand['encadrant_pedago_id'] !== null ? (int)$cand['encadrant_pedago_id'] : null);
-            if ($pedagoUserId !== null) {
-                notify(
-                    $pedagoUserId,
-                    'stage',
-                    'Stage confirmé à valider : ' . $etudiantNom . ' chez ' . $entrepriseNom . '.',
-                    '/pedago/stages.php'
-                );
-            }
+            // Le responsable pédagogique est prévenu par creerStage() (lien direct vers le stage).
+            // On ne le notifie ici que si la création du stage n'a pas eu lieu (voir plus bas).
         } else {
             $msg = 'Votre candidature pour « ' . $titre . ' » (' . $entrepriseNom . ') est passée au statut : ' . $libelle . '.';
             if ($statut === 'entretien_planifie' && !empty($options['date_entretien'])) {
@@ -184,7 +177,18 @@ function changerStatutCandidature(int $candidatureId, string $statut, int $userI
         try {
             creerStage($candidatureId);
         } catch (LogicException) {
-            // Stub M6 pas encore livré : on laisse la confirmation réussie sans planter.
+            // Stub M6 pas encore livré : on laisse la confirmation réussie sans planter,
+            // et on prévient quand même le responsable pédagogique.
+            $pedagoUserId = trouverUserIdPedago($cand['encadrant_pedago_id'] !== null ? (int)$cand['encadrant_pedago_id'] : null);
+            if ($pedagoUserId !== null) {
+                notify(
+                    $pedagoUserId,
+                    'stage',
+                    'Stage confirmé à valider : ' . trim((string)$cand['etudiant_prenom'] . ' ' . (string)$cand['etudiant_nom'])
+                        . ' chez ' . (string)$cand['raison_sociale'] . '.',
+                    '/pedago/stages.php'
+                );
+            }
         }
     }
 }

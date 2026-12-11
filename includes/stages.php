@@ -119,8 +119,18 @@ function creerStage(int $candidatureId): int
     if (!empty($cand['ped_user_id'])) {
         notify((int)$cand['ped_user_id'], 'stage', $msg, '/pedago/valider_stage.php?id=' . $stageId);
     } else {
-        // Sinon on notifie les responsables pédagogiques actifs.
-        $pedagos = $pdo->query("SELECT id FROM users WHERE role = 'pedago' AND statut = 'actif'")->fetchAll(PDO::FETCH_COLUMN);
+        // Sinon on notifie les responsables pédagogiques actifs de l'établissement de l'étudiant
+        // (tous, si l'étudiant n'a pas d'établissement).
+        $sel = $pdo->prepare(
+            "SELECT u.id
+             FROM users u
+             JOIN responsables_pedago rp ON rp.user_id = u.id
+             JOIN etudiants e ON e.id = ?
+             WHERE u.role = 'pedago' AND u.statut = 'actif'
+               AND (e.etablissement_id IS NULL OR rp.etablissement_id = e.etablissement_id)"
+        );
+        $sel->execute([(int)$cand['etudiant_id']]);
+        $pedagos = $sel->fetchAll(PDO::FETCH_COLUMN);
         foreach ($pedagos as $pedUserId) {
             notify((int)$pedUserId, 'stage', $msg, '/pedago/valider_stage.php?id=' . $stageId);
         }
