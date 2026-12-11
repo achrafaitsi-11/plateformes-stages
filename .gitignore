@@ -14,3 +14,5 @@ Thumbs.db
 *.log
 *.zip
 vendor/
+# Exception : bibliothèques front copiées à la main (plan B local de Three.js pour l'accueil 3D)
+!public/assets/vendor/

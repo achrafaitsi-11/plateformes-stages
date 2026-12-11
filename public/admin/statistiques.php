@@ -154,5 +154,5 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-<script src="<?= e(BASE_URL) ?>/assets/js/statistiques.js" defer></script>
+<script src="<?= e(asset('js/statistiques.js')) ?>" defer></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>
