@@ -147,6 +147,7 @@ function menuPourRole(string $role): array
         ],
         'admin' => [
             ['Tableau de bord', '/admin/index.php'],
+            ['Statistiques', '/admin/statistiques.php'],
             ['Entreprises', '/admin/validation_entreprises.php'],
             ['Étudiants', '/admin/validation_etudiants.php'],
             ['Utilisateurs', '/admin/utilisateurs.php'],
