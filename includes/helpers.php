@@ -196,6 +196,8 @@ function menuPourRole(string $role): array
             ['Étudiants', '/admin/validation_etudiants.php'],
             ['Utilisateurs', '/admin/utilisateurs.php'],
             ['Pédagos', '/admin/pedagos.php'],
+            ['Catégories', '/admin/categories.php'],
+            ['Compétences', '/admin/competences.php'],
             ['Domaines', '/admin/domaines.php'],
             ['Paramètres', '/admin/parametres.php'],
             ['Audit', '/admin/journal_audit.php'],
