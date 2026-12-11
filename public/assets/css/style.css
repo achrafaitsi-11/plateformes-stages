@@ -2613,3 +2613,66 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .theme-etu .accueil-3d, .theme-etu .accueil-pause { display: none !important; }
 }
+
+/* ============================================================================
+ * 34. ACCUEIL : conformité §3.1 du cahier des charges (M5)
+ *     Nom + slogan, boutons Se connecter / S'inscrire, « Qui êtes-vous ? »,
+ *     durée des offres récentes, pied de page (contact, mentions légales).
+ * ========================================================================== */
+.theme-etu .accueil-marque { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin: 0; }
+.theme-etu .accueil-marque img { height: 22px; width: auto; }
+.theme-etu .accueil-slogan { color: var(--glacier-deep); font-size: .95rem; font-weight: 600; letter-spacing: .01em; }
+.theme-etu .accueil-bouton-large { min-width: 11rem; }
+
+.theme-etu .accueil-profils { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.theme-etu .accueil-profil {
+  display: flex; flex-direction: column; gap: .6rem; padding: 1.6rem; border-radius: var(--radius);
+  background: var(--surf); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+  transition: transform .45s var(--ease), box-shadow .45s var(--ease), border-color .35s var(--ease);
+}
+.theme-etu .accueil-profil:hover, .theme-etu .accueil-profil:focus-within {
+  -webkit-transform: translateY(-4px); transform: translateY(-4px);
+  box-shadow: var(--shadow-hover); border-color: rgba(var(--glacier-rgb), .6);
+}
+.theme-etu .accueil-profil h3 { font-size: 1.1rem; margin: .4rem 0 0; }
+.theme-etu .accueil-profil p { margin: 0; color: var(--muted); font-size: .92rem; }
+.theme-etu .accueil-profil .accueil-lien { margin-top: auto; padding-top: .4rem; }
+.theme-etu .accueil-profil-icone {
+  display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 16px;
+  color: var(--accent); background: rgba(var(--accent-rgb), .12); border: 1px solid rgba(var(--accent-rgb), .25);
+}
+.theme-etu .accueil-profil-icone .etu-icone { width: 26px; height: 26px; }
+
+.theme-etu .accueil-offre-duree { color: var(--glacier-deep); font-size: .82rem; font-weight: 600; }
+
+/* Pied de page (toutes les pages) : contact et mentions légales */
+.theme-etu footer .accueil-pied-liens { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-left: .6rem; }
+.theme-etu footer .accueil-pied-liens a { color: var(--glacier-deep); text-decoration: none; }
+.theme-etu footer .accueil-pied-liens a:hover, .theme-etu footer .accueil-pied-liens a:focus-visible { color: var(--accent); text-decoration: underline; }
+
+/* Mentions légales */
+.theme-etu .accueil-legal { max-width: 52rem; }
+.theme-etu .accueil-legal-bloc {
+  padding: 1.4rem 1.6rem; border-radius: var(--radius);
+  background: var(--surf); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.theme-etu .accueil-legal-bloc h2 { font-size: 1.15rem; margin: 0 0 .7rem; }
+.theme-etu .accueil-legal-bloc p { color: var(--glacier-deep); }
+.theme-etu .accueil-legal-bloc dl { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: .45rem 1rem; margin: 0; }
+.theme-etu .accueil-legal-bloc dt { color: var(--muted); font-weight: 600; font-size: .88rem; }
+.theme-etu .accueil-legal-bloc dd { margin: 0; }
+
+@media (max-width: 991.98px) {
+  .theme-etu .accueil-profils { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 575.98px) {
+  .theme-etu .accueil-legal-bloc dl { grid-template-columns: minmax(0, 1fr); }
+  .theme-etu .accueil-legal-bloc dd { margin-bottom: .4rem; }
+  .theme-etu footer .accueil-pied-liens { display: flex; margin: .4rem 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-etu .accueil-profil, .theme-etu .accueil-profil:hover, .theme-etu .accueil-profil:focus-within { transition: none; -webkit-transform: none; transform: none; }
+}

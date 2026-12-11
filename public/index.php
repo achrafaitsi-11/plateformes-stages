@@ -31,7 +31,7 @@ $domaines = $pdo->query(
 
 // ---- 6 dernières offres ouvertes ----
 $dernieres = $pdo->query(
-    "SELECT o.id, o.titre, o.ville, o.type_stage, o.mode, o.date_limite, en.raison_sociale, cat.nom AS categorie
+    "SELECT o.id, o.titre, o.ville, o.duree_semaines, o.type_stage, o.mode, o.date_limite, en.raison_sociale, cat.nom AS categorie
      FROM offres o JOIN entreprises en ON en.id = o.entreprise_id LEFT JOIN categories cat ON cat.id = o.categorie_id
      WHERE $cond ORDER BY o.created_at DESC, o.id DESC LIMIT 6"
 )->fetchAll();
@@ -103,6 +103,10 @@ require __DIR__ . '/../includes/header.php';
   <!-- ===================== Hero ===================== -->
   <section class="accueil-hero" aria-labelledby="accueil-titre" data-forme="sphere">
     <div class="accueil-hero-texte">
+      <p class="accueil-marque">
+        <img src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="22">
+        <span class="accueil-slogan">Your next opportunity starts here.</span>
+      </p>
       <span class="accueil-badge">Plateforme de stages · ENSA El Jadida</span>
       <h1 id="accueil-titre" class="accueil-titre">Trouve le stage<br>qui te <span class="accueil-degrade">correspond</span></h1>
       <p class="accueil-intro">Les entreprises publient leurs offres, le matching les classe selon ton profil, et tu suis chaque candidature jusqu'à la convention de stage.</p>
@@ -110,8 +114,8 @@ require __DIR__ . '/../includes/header.php';
         <?php if ($dashboard): ?>
           <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL . $dashboard) ?>">Aller à mon tableau de bord</a>
         <?php elseif (!$user): ?>
-          <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL) ?>/inscription_etudiant.php">Je suis étudiant</a>
-          <a class="btn btn-outline-secondary btn-lg" href="<?= e(BASE_URL) ?>/inscription_entreprise.php">Je suis une entreprise</a>
+          <a class="btn btn-outline-secondary btn-lg accueil-bouton-large" href="<?= e(BASE_URL) ?>/login.php">Se connecter</a>
+          <a class="btn btn-primary btn-lg accueil-bouton-large" href="<?= e(BASE_URL) ?>/register.php">S'inscrire</a>
         <?php endif; ?>
       </div>
       <a class="accueil-lien" href="<?= e(BASE_URL) ?>/offres_publiques.php">Voir les offres <span aria-hidden="true">→</span></a>
@@ -166,6 +170,40 @@ require __DIR__ . '/../includes/header.php';
     </div>
   </section>
 
+  <!-- ===================== Qui êtes-vous ? (visiteurs) ===================== -->
+  <?php if (!$user): ?>
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils">
+    <div class="accueil-section-entete">
+      <h2 id="accueil-profils">Qui êtes-vous ?</h2>
+      <p>Choisis ton profil : chaque compte a son propre formulaire d'inscription.</p>
+    </div>
+    <ul class="accueil-profils">
+      <li class="accueil-profil">
+        <span class="accueil-profil-icone"><?= etuIcone('stage') ?></span>
+        <h3>Je suis étudiant</h3>
+        <p>Complète ton profil, découvre les offres qui te correspondent et suis tes candidatures jusqu'au stage.</p>
+        <a class="accueil-lien" href="<?= e(BASE_URL) ?>/inscription_etudiant.php">Inscription étudiant <span aria-hidden="true">→</span></a>
+      </li>
+      <li class="accueil-profil">
+        <span class="accueil-profil-icone">
+          <svg class="etu-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M2 21h20"/><path d="M8 7h4M8 11h4M8 15h4"/></svg>
+        </span>
+        <h3>Je suis une entreprise</h3>
+        <p>Publie tes offres de stage, reçois des candidatures classées par score et suis tes stagiaires.</p>
+        <a class="accueil-lien" href="<?= e(BASE_URL) ?>/inscription_entreprise.php">Inscription entreprise <span aria-hidden="true">→</span></a>
+      </li>
+      <li class="accueil-profil">
+        <span class="accueil-profil-icone">
+          <svg class="etu-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="2"/><path d="M7 21l5-6 5 6"/><path d="M7 8h6M7 11h4"/></svg>
+        </span>
+        <h3>Je suis responsable pédagogique</h3>
+        <p>Encadre et valide les stages et les rapports des étudiants de ton établissement.</p>
+        <a class="accueil-lien" href="<?= e(BASE_URL) ?>/inscription_pedago.php">Inscription responsable pédagogique <span aria-hidden="true">→</span></a>
+      </li>
+    </ul>
+  </section>
+  <?php endif; ?>
+
   <!-- ===================== Chiffres clés ===================== -->
   <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés" data-forme="grille">
     <?php foreach ($chiffres as [$libelle, $valeur]): ?>
@@ -213,6 +251,7 @@ require __DIR__ . '/../includes/header.php';
             <span class="accueil-offre-logo" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string)$o['raison_sociale'], 0, 1))) ?></span>
             <strong class="accueil-offre-titre"><?= e($o['titre']) ?></strong>
             <span class="accueil-offre-entreprise"><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?></span>
+            <span class="accueil-offre-duree"><?= e(etuDuree($o['duree_semaines'] !== null ? (int)$o['duree_semaines'] : null)) ?></span>
             <span class="accueil-offre-tags">
               <span class="accueil-tag"><?= e(ETU_TYPES_STAGE[$o['type_stage']] ?? $o['type_stage']) ?></span>
               <span class="accueil-tag"><?= e(ETU_MODES[$o['mode']] ?? $o['mode']) ?></span>

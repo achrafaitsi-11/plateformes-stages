@@ -1,6 +1,11 @@
 </main>
 <footer class="text-center text-muted py-3 border-top">
   <strong>NEXORA</strong> · Projet 10 · ENSA El Jadida · 2026
+  <nav class="accueil-pied-liens" aria-label="Informations légales">
+    <a href="<?= e(BASE_URL) ?>/mentions_legales.php#contact">Contact</a>
+    <span aria-hidden="true">·</span>
+    <a href="<?= e(BASE_URL) ?>/mentions_legales.php">Mentions légales</a>
+  </nav>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= e(asset('js/etudiant.js')) ?>" defer></script>
