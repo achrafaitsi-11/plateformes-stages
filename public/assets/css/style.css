@@ -2676,3 +2676,24 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .theme-etu .accueil-profil, .theme-etu .accueil-profil:hover, .theme-etu .accueil-profil:focus-within { transition: none; -webkit-transform: none; transform: none; }
 }
+
+@media print {
+  .etu-sidebar,
+  .etu-topbar,
+  .d-print-none {
+    display: none !important;
+  }
+  .etu-main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.theme-etu {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .nx-attestation {
+    max-width: 100% !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
