@@ -87,6 +87,13 @@ if ($estPost) {
                  VALUES (?, NULL, 'envoyee', ?)"
             )->execute([$candidatureId, $user['id']]);
             $pdo->commit();
+
+            // Score de matching (M5) : un échec ne doit pas annuler la candidature déjà enregistrée.
+            try {
+                majScoreCandidature($candidatureId);
+            } catch (Throwable $ex) {
+                error_log('postuler.php (score matching) : ' . $ex->getMessage());
+            }
         } catch (PDOException $ex) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
