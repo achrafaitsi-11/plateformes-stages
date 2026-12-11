@@ -2542,3 +2542,74 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
   .theme-etu .etu-topbar .nx-acces .etu-lien-texte { padding: .35rem .4rem; font-size: .82rem; }
   .theme-etu .etu-topbar .nx-acces .btn { padding: .38rem .65rem; font-size: .82rem; }
 }
+
+/* ============================================================================
+ * 33. ACCUEIL 3D (M5) : décor de points derrière le contenu (accueil-3d.js)
+ *     Le canvas est fixe, sous le contenu, ignoré par la souris et les lecteurs d'écran.
+ *     Sans WebGL / sans import / « réduire les animations » : html.accueil-sans-3d,
+ *     la page garde les halos CSS du thème (section 19).
+ * ========================================================================== */
+.theme-etu .accueil-3d {
+  position: fixed; top: 0; left: 0; z-index: 0;
+  display: block; width: 100%; height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+}
+.theme-etu .accueil-3d.accueil-3d-pret { opacity: .9; }
+.accueil-sans-3d .theme-etu .accueil-3d { display: none; }
+
+/* Tout le contenu passe au-dessus du canvas (même z-index pour garder l'ordre du document) */
+.theme-etu.nx-accueil main > :not(.accueil-3d),
+.theme-etu.nx-accueil footer { position: relative; z-index: 1; }
+.theme-etu.nx-accueil .etu-topbar { z-index: 2; }
+
+/* Connecté : les points ne passent pas sous la barre latérale (bureau) ni sous la barre du bas (téléphone) */
+@media (min-width: 768px) {
+  .theme-etu.nx-accueil:not(.nx-public) .accueil-3d {
+    left: calc(var(--rail, 64px) + 44px);
+    width: calc(100% - var(--rail, 64px) - 44px);
+  }
+}
+@media (max-width: 767.98px) {
+  .theme-etu.nx-accueil:not(.nx-public) .accueil-3d { height: calc(100% - 88px); }
+}
+
+/* Lisibilité : le texte du hero reste net au-dessus des points */
+.theme-etu.nx-accueil .accueil-intro,
+.theme-etu.nx-accueil .accueil-section-entete p { text-shadow: 0 1px 12px rgba(5, 10, 18, .55); }
+
+/* Bouton « Mettre en pause l'animation » : pilule en verre, en bas à droite */
+.theme-etu .accueil-pause {
+  position: fixed; right: 18px; bottom: 18px; z-index: 5;
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .5rem .95rem .5rem .75rem; border-radius: 99px;
+  font: inherit; font-size: .8rem; font-weight: 650; color: var(--ink);
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow); cursor: pointer;
+  transition: background-color .3s var(--ease), border-color .3s var(--ease), color .3s var(--ease);
+}
+.theme-etu .accueil-pause:hover { background: var(--surf-hi); border-color: rgba(var(--accent-rgb), .55); }
+.theme-etu .accueil-pause:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.theme-etu .accueil-pause-icone {
+  width: 16px; height: 16px; flex: 0 0 16px;
+  fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.theme-etu .accueil-icone-lecture { display: none; fill: var(--accent); stroke: none; }
+.theme-etu .accueil-pause[aria-pressed="true"] { border-color: rgba(var(--accent-rgb), .55); color: var(--accent); }
+.theme-etu .accueil-pause[aria-pressed="true"] .accueil-icone-pause { display: none; }
+.theme-etu .accueil-pause[aria-pressed="true"] .accueil-icone-lecture { display: inline; }
+.accueil-sans-3d .theme-etu .accueil-pause { display: none; }
+@media (max-width: 767.98px) {
+  .theme-etu .accueil-pause { right: 12px; bottom: 12px; font-size: .75rem; }
+  .theme-etu.nx-accueil:not(.nx-public) .accueil-pause { bottom: 96px; }
+}
+
+/* SplitText (accueil.js) : les lettres masquées restent sur la ligne du titre */
+.theme-etu.nx-accueil .accueil-section-entete h2,
+.theme-etu.nx-accueil .accueil-final h2 { overflow-wrap: break-word; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-etu .accueil-3d, .theme-etu .accueil-pause { display: none !important; }
+}

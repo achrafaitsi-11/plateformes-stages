@@ -4,7 +4,8 @@
  * Page publique (pas de requireRole). Toutes les données viennent de la base :
  * seules les offres ouvertes (publiées, date limite non dépassée, entreprise validée)
  * sont montrées, sans aucune coordonnée ni donnée d'étudiant.
- * JS : assets/js/accueil.js (apparition au défilement, compteurs). Styles : section 32 de style.css.
+ * JS : assets/js/accueil.js (textes, compteurs) et assets/js/accueil-3d.js (décor 3D, module ES),
+ * chargés par $scriptsPage (footer.php). Styles : sections 32 et 33 de style.css.
  */
 require __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/etu_helpers.php';
@@ -72,15 +73,35 @@ if ($idApercu) {
 // Anneau du score : cercle de rayon 52 → circonférence 2πr.
 $circonference = 2 * M_PI * 52;
 
+// Bouton « tableau de bord » : seulement si le rôle a vraiment une page d'accueil (pas le repli /index.php).
 $dashboard = $user ? dashboardPath($user['role']) : null;
+if ($dashboard === '/index.php') {
+    $dashboard = null;
+}
 
 $pageTitle = 'Accueil';
+$classeBody = 'nx-accueil';
+// Scripts de la page (footer.php) : GSAP + ScrollTrigger + SplitText (CDN autorisé par la CSP),
+// puis les textes (classique) et la scène 3D (module ES, Three chargé par import dynamique).
+$scriptsPage = [
+    ['src' => 'https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js', 'module' => false],
+    ['src' => 'https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js', 'module' => false],
+    ['src' => 'https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js', 'module' => false],
+    ['src' => asset('js/accueil.js'), 'module' => false],
+    ['src' => asset('js/accueil-3d.js'), 'module' => true],
+];
 require __DIR__ . '/../includes/header.php';
 ?>
+<!-- Décor 3D (accueil-3d.js) : derrière le contenu, ignoré par les lecteurs d'écran et la souris -->
+<canvas class="accueil-3d" aria-hidden="true"></canvas>
+<button type="button" class="accueil-pause" aria-pressed="false" hidden>
+  <svg class="accueil-pause-icone" viewBox="0 0 24 24" aria-hidden="true"><path class="accueil-icone-pause" d="M9 5v14M15 5v14"/><path class="accueil-icone-lecture" d="M8 5.5v13l11-6.5z"/></svg>
+  <span>Mettre en pause l'animation</span>
+</button>
 <div class="accueil">
 
   <!-- ===================== Hero ===================== -->
-  <section class="accueil-hero" aria-labelledby="accueil-titre">
+  <section class="accueil-hero" aria-labelledby="accueil-titre" data-forme="sphere">
     <div class="accueil-hero-texte">
       <span class="accueil-badge">Plateforme de stages · ENSA El Jadida</span>
       <h1 id="accueil-titre" class="accueil-titre">Trouve le stage<br>qui te <span class="accueil-degrade">correspond</span></h1>
@@ -88,7 +109,7 @@ require __DIR__ . '/../includes/header.php';
       <div class="accueil-actions">
         <?php if ($dashboard): ?>
           <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL . $dashboard) ?>">Aller à mon tableau de bord</a>
-        <?php else: ?>
+        <?php elseif (!$user): ?>
           <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL) ?>/inscription_etudiant.php">Je suis étudiant</a>
           <a class="btn btn-outline-secondary btn-lg" href="<?= e(BASE_URL) ?>/inscription_entreprise.php">Je suis une entreprise</a>
         <?php endif; ?>
@@ -146,10 +167,10 @@ require __DIR__ . '/../includes/header.php';
   </section>
 
   <!-- ===================== Chiffres clés ===================== -->
-  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés">
+  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés" data-forme="grille">
     <?php foreach ($chiffres as [$libelle, $valeur]): ?>
       <div class="accueil-chiffre">
-        <span class="accueil-nombre" data-valeur="<?= (int)$valeur ?>"><?= (int)$valeur ?></span>
+        <span class="accueil-nombre" data-accueil-count="<?= (int)$valeur ?>"><?= (int)$valeur ?></span>
         <span class="accueil-chiffre-libelle"><?= e($libelle) ?></span>
       </div>
     <?php endforeach; ?>
@@ -157,7 +178,7 @@ require __DIR__ . '/../includes/header.php';
 
   <!-- ===================== Domaines ===================== -->
   <?php if ($domaines): ?>
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines" data-forme="anneau">
     <div class="accueil-section-entete">
       <h2 id="accueil-domaines">Explore par domaine</h2>
       <p>Les domaines qui recrutent en ce moment.</p>
@@ -175,7 +196,7 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
 
   <!-- ===================== Dernières offres ===================== -->
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres" data-forme="anneau">
     <div class="accueil-section-entete accueil-section-entete-ligne">
       <div>
         <h2 id="accueil-offres">Dernières offres</h2>
@@ -205,7 +226,7 @@ require __DIR__ . '/../includes/header.php';
   </section>
 
   <!-- ===================== Comment ça marche ===================== -->
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes" data-forme="vague">
     <div class="accueil-section-entete">
       <h2 id="accueil-etapes">Comment ça marche</h2>
       <p>Trois étapes, de l'inscription à la candidature.</p>
@@ -237,13 +258,13 @@ require __DIR__ . '/../includes/header.php';
   </section>
 
   <!-- ===================== Appel à l'action ===================== -->
-  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre">
+  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre" data-forme="vague">
     <h2 id="accueil-final-titre">Prêt à trouver ton stage ?</h2>
     <p>Inscris-toi, complète ton profil et découvre les offres qui te correspondent.</p>
     <div class="accueil-actions accueil-actions-centre">
       <?php if ($dashboard): ?>
         <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL . $dashboard) ?>">Aller à mon tableau de bord</a>
-      <?php else: ?>
+      <?php elseif (!$user): ?>
         <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL) ?>/inscription_etudiant.php">Je suis étudiant</a>
         <a class="btn btn-outline-secondary btn-lg" href="<?= e(BASE_URL) ?>/inscription_entreprise.php">Je suis une entreprise</a>
       <?php endif; ?>
@@ -251,5 +272,4 @@ require __DIR__ . '/../includes/header.php';
   </section>
 </div>
 
-<script src="<?= e(asset('js/accueil.js')) ?>" defer></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

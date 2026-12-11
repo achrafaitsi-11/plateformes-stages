@@ -63,8 +63,10 @@
   // ---------------------------------------------------------------------------
   // 2. Apparition progressive : chaque bloc du contenu glisse et se dévoile
   //    quand il entre à l'écran, avec un petit décalage entre voisins (--i).
+  //    Page d'accueil (body.nx-accueil) : accueil.js gère ses propres apparitions, on saute ce bloc.
   // ---------------------------------------------------------------------------
-  var blocs = document.querySelectorAll(
+  var pageAccueil = corps.classList.contains('nx-accueil');
+  var blocs = pageAccueil ? [] : document.querySelectorAll(
     'main > h1, main > .nav-tabs, main .card, main > form, main .etu-hero, main > .row > [class*="col"] > :not(.card), main .list-group'
   );
   var observateur = new IntersectionObserver(function (entrees) {
@@ -164,8 +166,9 @@
 
   // ---------------------------------------------------------------------------
   // 6. Compteurs : un élément avec data-count="12" défile de 0 à 12.
+  //    Page d'accueil : sauté (ses compteurs utilisent data-accueil-count, gérés par accueil.js).
   // ---------------------------------------------------------------------------
-  document.querySelectorAll('[data-count]').forEach(function (el) {
+  (pageAccueil ? [] : document.querySelectorAll('[data-count]')).forEach(function (el) {
     var fin = parseInt(el.getAttribute('data-count'), 10);
     if (!fin || fin < 1) {
       return;
