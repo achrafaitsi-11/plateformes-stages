@@ -122,7 +122,7 @@ if ($id !== null) {
 $q           = etuGetTexte('q', 100);
 $categorieId = etuGetEntier('categorie');
 $ville       = etuGetTexte('ville', 80);
-$type        = array_key_exists($_GET['type'] ?? '', ETU_TYPES_STAGE) ? (string)$_GET['type'] : '';
+$type        = is_string($_GET['type'] ?? null) && array_key_exists($_GET['type'], ETU_TYPES_STAGE) ? $_GET['type'] : '';   // is_string : ?type[]=x ne doit pas planter
 
 $where = [$cond];
 $params = [];
