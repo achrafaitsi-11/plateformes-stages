@@ -185,6 +185,7 @@ $etuNbMsgs    = ($user && $etuAvecMessages) ? nombreMessagesNonLus((int)$user['i
     </a>
     <?php else: ?>
     <span class="nx-acces">
+      <a class="etu-lien-texte" href="<?= e(BASE_URL) ?>/offres_publiques.php">Offres</a>
       <a class="etu-lien-texte" href="<?= e(BASE_URL) ?>/login.php">Connexion</a>
       <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/register.php">Inscription</a>
     </span>

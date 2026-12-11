@@ -1,13 +1,255 @@
 <?php
+/**
+ * Accueil public NEXORA (M5) : vitrine de la plateforme.
+ * Page publique (pas de requireRole). Toutes les données viennent de la base :
+ * seules les offres ouvertes (publiées, date limite non dépassée, entreprise validée)
+ * sont montrées, sans aucune coordonnée ni donnée d'étudiant.
+ * JS : assets/js/accueil.js (apparition au défilement, compteurs). Styles : section 32 de style.css.
+ */
 require __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/etu_helpers.php';
+require_once __DIR__ . '/../includes/etu_stats.php';   // ETU_SQL_OFFRE_OUVERTE
+$pdo = getPdo();
+$user = currentUser();
+$cond = ETU_SQL_OFFRE_OUVERTE;
+
+// ---- Chiffres clés (calculés en base) ----
+$chiffres = [
+    ['Offres ouvertes', (int)$pdo->query("SELECT COUNT(*) FROM offres o JOIN entreprises en ON en.id = o.entreprise_id WHERE $cond")->fetchColumn()],
+    ['Entreprises validées', (int)$pdo->query("SELECT COUNT(*) FROM entreprises WHERE statut_validation = 'validee'")->fetchColumn()],
+    ['Étudiants inscrits', (int)$pdo->query('SELECT COUNT(*) FROM etudiants')->fetchColumn()],
+    ['Domaines', (int)$pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn()],
+];
+
+// ---- Domaines qui ont au moins une offre ouverte ----
+$domaines = $pdo->query(
+    "SELECT cat.id, cat.nom, COUNT(*) AS n
+     FROM offres o JOIN entreprises en ON en.id = o.entreprise_id JOIN categories cat ON cat.id = o.categorie_id
+     WHERE $cond GROUP BY cat.id, cat.nom ORDER BY n DESC, cat.nom"
+)->fetchAll();
+
+// ---- 6 dernières offres ouvertes ----
+$dernieres = $pdo->query(
+    "SELECT o.id, o.titre, o.ville, o.type_stage, o.mode, o.date_limite, en.raison_sociale, cat.nom AS categorie
+     FROM offres o JOIN entreprises en ON en.id = o.entreprise_id LEFT JOIN categories cat ON cat.id = o.categorie_id
+     WHERE $cond ORDER BY o.created_at DESC, o.id DESC LIMIT 6"
+)->fetchAll();
+
+// ---- Aperçu du matching : offre la plus récente, score calculé pour un profil exemple ----
+// Profil exemple : possède toutes les compétences de l'offre (niveau intermédiaire) et a des
+// préférences qui correspondent. Le score est vraiment calculé par detailScore() (includes/matching.php).
+// On prend l'offre ouverte la plus récente qui demande des compétences (sinon la plus récente).
+$apercu = null;
+$idApercu = $pdo->query(
+    "SELECT o.id FROM offres o JOIN entreprises en ON en.id = o.entreprise_id
+     WHERE $cond AND EXISTS (SELECT 1 FROM offre_competences oc WHERE oc.offre_id = o.id)
+     ORDER BY o.created_at DESC, o.id DESC LIMIT 1"
+)->fetchColumn() ?: ($dernieres[0]['id'] ?? null);
+if ($idApercu) {
+    $offreM = chargerOffreMatching((int)$idApercu);
+    $st = $pdo->prepare('SELECT o.titre, o.ville, en.raison_sociale FROM offres o JOIN entreprises en ON en.id = o.entreprise_id WHERE o.id = ?');
+    $st->execute([(int)$idApercu]);
+    $infosApercu = $st->fetch();
+    if ($offreM && $infosApercu) {
+        $niveaux = matchingListe($offreM['niveaux_vises'] ?? null);
+        $profilExemple = [
+            'competences'     => array_fill_keys(array_keys($offreM['competences']), 'intermediaire'),
+            'pref_domaine_id' => $offreM['categorie_id'],
+            'niveau'          => $niveaux[0] ?? null,
+            'pref_villes'     => $offreM['ville'] ? json_encode([$offreM['ville']]) : null,
+            'pref_mode'       => $offreM['mode'],
+            'pref_type'       => $offreM['type_stage'],
+        ];
+        $d = detailScore($profilExemple, $offreM);
+        $barres = [];
+        foreach (['competences', 'domaine', 'localisation'] as $cle) {
+            $c = $d['criteres'][$cle];
+            $barres[] = [$c['libelle'], $c['evalue'] ? (int)round(100 * $c['points'] / $c['max']) : null];
+        }
+        $apercu = ['offre' => $infosApercu, 'score' => $d['score'], 'barres' => $barres];
+    }
+}
+// Anneau du score : cercle de rayon 52 → circonférence 2πr.
+$circonference = 2 * M_PI * 52;
+
+$dashboard = $user ? dashboardPath($user['role']) : null;
+
 $pageTitle = 'Accueil';
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="p-5 mb-4 bg-light rounded-3">
-  <img src="<?= e(BASE_URL) ?>/assets/img/nexora/nexora-logo-inline-dark.svg" alt="NEXORA" height="34" class="mb-3 d-block">
-  <h1 class="display-6">Plateforme de gestion des offres de stages</h1>
-  <p class="text-muted mb-2">Your next opportunity starts here.</p>
-  <p class="lead">Les entreprises publient, les étudiants postulent, les responsables pédagogiques suivent.</p>
-  <p class="text-muted">Page d'accueil provisoire : M5 la remplace par les pages publiques (offres récentes, chiffres clés).</p>
+<div class="accueil">
+
+  <!-- ===================== Hero ===================== -->
+  <section class="accueil-hero" aria-labelledby="accueil-titre">
+    <div class="accueil-hero-texte">
+      <span class="accueil-badge">Plateforme de stages · ENSA El Jadida</span>
+      <h1 id="accueil-titre" class="accueil-titre">Trouve le stage<br>qui te <span class="accueil-degrade">correspond</span></h1>
+      <p class="accueil-intro">Les entreprises publient leurs offres, le matching les classe selon ton profil, et tu suis chaque candidature jusqu'à la convention de stage.</p>
+      <div class="accueil-actions">
+        <?php if ($dashboard): ?>
+          <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL . $dashboard) ?>">Aller à mon tableau de bord</a>
+        <?php else: ?>
+          <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL) ?>/inscription_etudiant.php">Je suis étudiant</a>
+          <a class="btn btn-outline-secondary btn-lg" href="<?= e(BASE_URL) ?>/inscription_entreprise.php">Je suis une entreprise</a>
+        <?php endif; ?>
+      </div>
+      <a class="accueil-lien" href="<?= e(BASE_URL) ?>/offres_publiques.php">Voir les offres <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="accueil-hero-visuel">
+      <div class="accueil-halo" aria-hidden="true"></div>
+      <?php if ($apercu): ?>
+        <article class="accueil-apercu" aria-label="Aperçu du matching sur une offre récente">
+          <div class="accueil-apercu-haut">
+            <span class="accueil-apercu-etiquette">Aperçu du matching</span>
+            <span class="accueil-exemple">Exemple</span>
+          </div>
+          <h2 class="accueil-apercu-titre"><?= e($apercu['offre']['titre']) ?></h2>
+          <p class="accueil-apercu-entreprise"><?= e($apercu['offre']['raison_sociale']) ?><?= $apercu['offre']['ville'] ? ' · ' . e($apercu['offre']['ville']) : '' ?></p>
+          <div class="accueil-apercu-corps">
+            <div class="accueil-anneau" role="img" aria-label="Score de compatibilité : <?= (int)$apercu['score'] ?> %">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="accueil-anneau-degrade" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" class="accueil-stop-1"/>
+                    <stop offset="1" class="accueil-stop-2"/>
+                  </linearGradient>
+                </defs>
+                <circle class="accueil-anneau-fond" cx="60" cy="60" r="52"/>
+                <circle class="accueil-anneau-valeur" cx="60" cy="60" r="52"
+                        stroke-dasharray="<?= round($circonference, 2) ?>"
+                        stroke-dashoffset="<?= round($circonference * (1 - $apercu['score'] / 100), 2) ?>"
+                        style="--accueil-c: <?= round($circonference, 2) ?>; --accueil-offset: <?= round($circonference * (1 - $apercu['score'] / 100), 2) ?>"/>
+              </svg>
+              <span class="accueil-anneau-texte"><strong><?= (int)$apercu['score'] ?></strong><small>%</small></span>
+            </div>
+            <ul class="accueil-criteres">
+              <?php foreach ($apercu['barres'] as $i => [$libelle, $pct]): ?>
+                <li>
+                  <span class="accueil-critere-nom"><?= e($libelle) ?></span>
+                  <span class="accueil-critere-valeur"><?= $pct === null ? 'non évalué' : (int)$pct . ' %' ?></span>
+                  <span class="accueil-piste"><span style="--w: <?= (int)($pct ?? 0) ?>%; --i: <?= (int)$i ?>"></span></span>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+          <p class="accueil-apercu-note">Score calculé par le moteur de matching pour un profil type qui maîtrise les compétences demandées.</p>
+        </article>
+      <?php else: ?>
+        <article class="accueil-apercu">
+          <span class="accueil-apercu-etiquette">Aperçu du matching</span>
+          <h2 class="accueil-apercu-titre">Les offres arrivent bientôt</h2>
+          <p class="accueil-apercu-entreprise">Dès qu'une entreprise publie une offre, le matching calcule ta compatibilité.</p>
+        </article>
+      <?php endif; ?>
+    </div>
+  </section>
+
+  <!-- ===================== Chiffres clés ===================== -->
+  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés">
+    <?php foreach ($chiffres as [$libelle, $valeur]): ?>
+      <div class="accueil-chiffre">
+        <span class="accueil-nombre" data-valeur="<?= (int)$valeur ?>"><?= (int)$valeur ?></span>
+        <span class="accueil-chiffre-libelle"><?= e($libelle) ?></span>
+      </div>
+    <?php endforeach; ?>
+  </section>
+
+  <!-- ===================== Domaines ===================== -->
+  <?php if ($domaines): ?>
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines">
+    <div class="accueil-section-entete">
+      <h2 id="accueil-domaines">Explore par domaine</h2>
+      <p>Les domaines qui recrutent en ce moment.</p>
+    </div>
+    <ul class="accueil-chips">
+      <?php foreach ($domaines as $dom): ?>
+        <li>
+          <a class="accueil-chip" href="<?= e(BASE_URL) ?>/offres_publiques.php?categorie=<?= (int)$dom['id'] ?>">
+            <?= e($dom['nom']) ?> <span class="accueil-chip-n"><?= (int)$dom['n'] ?></span>
+          </a>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
+  <?php endif; ?>
+
+  <!-- ===================== Dernières offres ===================== -->
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres">
+    <div class="accueil-section-entete accueil-section-entete-ligne">
+      <div>
+        <h2 id="accueil-offres">Dernières offres</h2>
+        <p>Publiées récemment par des entreprises validées.</p>
+      </div>
+      <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/offres_publiques.php">Toutes les offres</a>
+    </div>
+    <?php if (!$dernieres): ?>
+      <p class="text-muted">Aucune offre ouverte pour le moment.</p>
+    <?php else: ?>
+      <div class="accueil-grille">
+        <?php foreach ($dernieres as $o): ?>
+          <a class="accueil-offre" href="<?= e(BASE_URL) ?>/offres_publiques.php?id=<?= (int)$o['id'] ?>">
+            <span class="accueil-offre-logo" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string)$o['raison_sociale'], 0, 1))) ?></span>
+            <strong class="accueil-offre-titre"><?= e($o['titre']) ?></strong>
+            <span class="accueil-offre-entreprise"><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?></span>
+            <span class="accueil-offre-tags">
+              <span class="accueil-tag"><?= e(ETU_TYPES_STAGE[$o['type_stage']] ?? $o['type_stage']) ?></span>
+              <span class="accueil-tag"><?= e(ETU_MODES[$o['mode']] ?? $o['mode']) ?></span>
+              <?php if ($o['categorie']): ?><span class="accueil-tag"><?= e($o['categorie']) ?></span><?php endif; ?>
+            </span>
+            <span class="accueil-offre-limite"><?= $o['date_limite'] ? 'Candidature avant le ' . e(etuDate($o['date_limite'])) : 'Sans date limite' ?></span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+
+  <!-- ===================== Comment ça marche ===================== -->
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes">
+    <div class="accueil-section-entete">
+      <h2 id="accueil-etapes">Comment ça marche</h2>
+      <p>Trois étapes, de l'inscription à la candidature.</p>
+    </div>
+    <ol class="accueil-etapes">
+      <li class="accueil-etape">
+        <span class="accueil-etape-icone"><?= etuIcone('profil') ?></span>
+        <span class="accueil-etape-num">1</span>
+        <h3>Crée ton profil</h3>
+        <p>Filière, niveau, compétences et préférences de stage : ville, mode, durée.</p>
+      </li>
+      <li class="accueil-etape">
+        <span class="accueil-etape-icone"><?= etuIcone('cible') ?></span>
+        <span class="accueil-etape-num">2</span>
+        <h3>Le matching te propose les offres qui te correspondent</h3>
+        <p>Chaque offre reçoit un score, avec le détail critère par critère et les compétences qui te manquent.</p>
+      </li>
+      <li class="accueil-etape">
+        <span class="accueil-etape-icone"><?= etuIcone('candidatures') ?></span>
+        <span class="accueil-etape-num">3</span>
+        <h3>Postule et suis ta candidature</h3>
+        <p>Lettre, CV, entretiens et réponse de l'entreprise : tout est suivi au même endroit.</p>
+      </li>
+    </ol>
+    <p class="accueil-entreprises">
+      <span class="accueil-entreprises-icone"><?= etuIcone('offres') ?></span>
+      <span><strong>Pour les entreprises :</strong> publiez vos offres, recevez des candidats classés par score de compatibilité et suivez vos stagiaires.</span>
+    </p>
+  </section>
+
+  <!-- ===================== Appel à l'action ===================== -->
+  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre">
+    <h2 id="accueil-final-titre">Prêt à trouver ton stage ?</h2>
+    <p>Inscris-toi, complète ton profil et découvre les offres qui te correspondent.</p>
+    <div class="accueil-actions accueil-actions-centre">
+      <?php if ($dashboard): ?>
+        <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL . $dashboard) ?>">Aller à mon tableau de bord</a>
+      <?php else: ?>
+        <a class="btn btn-primary btn-lg" href="<?= e(BASE_URL) ?>/inscription_etudiant.php">Je suis étudiant</a>
+        <a class="btn btn-outline-secondary btn-lg" href="<?= e(BASE_URL) ?>/inscription_entreprise.php">Je suis une entreprise</a>
+      <?php endif; ?>
+    </div>
+  </section>
 </div>
+
+<script src="<?= e(BASE_URL) ?>/assets/js/accueil.js" defer></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
