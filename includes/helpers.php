@@ -195,6 +195,8 @@ function menuPourRole(string $role): array
             ['Entreprises', '/admin/validation_entreprises.php'],
             ['Étudiants', '/admin/validation_etudiants.php'],
             ['Utilisateurs', '/admin/utilisateurs.php'],
+            ['Modération', '/admin/offres_moderation.php'],
+            ['Signalements', '/admin/signalements.php'],
             ['Pédagos', '/admin/pedagos.php'],
             ['Catégories', '/admin/categories.php'],
             ['Compétences', '/admin/competences.php'],
