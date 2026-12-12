@@ -1,7 +1,7 @@
 <?php
 /**
  * Mentions légales et contact (M5, cahier des charges §3.1 : « Pied de page : contact, mentions légales »).
- * Page publique, statique. Les informations inconnues sont marquées [À COMPLÉTER].
+ * Page publique, statique. Projet académique : site de démonstration exécuté en local, données fictives.
  */
 require __DIR__ . '/../includes/bootstrap.php';
 
@@ -17,12 +17,14 @@ require __DIR__ . '/../includes/header.php';
 
   <section class="accueil-legal-bloc" aria-labelledby="legal-editeur">
     <h2 id="legal-editeur">Éditeur</h2>
-    <p>NEXORA est une plateforme de gestion des offres de stages réalisée dans le cadre du Projet 10,
-       à l'École Nationale des Sciences Appliquées d'El Jadida (ENSA El Jadida), en 2026.</p>
+    <p>NEXORA est une plateforme de gestion des offres de stages réalisée dans le cadre du Projet 10
+       du module de Développement Web (CCN2), à l'École Nationale des Sciences Appliquées d'El Jadida
+       (ENSA El Jadida, Université Chouaïb Doukkali), année universitaire 2026-2027.
+       Il s'agit d'un projet pédagogique, sans activité commerciale.</p>
     <dl>
-      <dt>Responsable de la publication</dt><dd>[À COMPLÉTER]</dd>
-      <dt>Équipe du projet</dt><dd>[À COMPLÉTER]</dd>
-      <dt>Adresse</dt><dd>[À COMPLÉTER]</dd>
+      <dt>Responsable de la publication</dt><dd>L'équipe du projet NEXORA</dd>
+      <dt>Équipe du projet</dt><dd>Six étudiants de l'ENSA El Jadida (module Développement Web, CCN2)</dd>
+      <dt>Adresse</dt><dd>ENSA El Jadida, Route d'Azemmour, El Haouzia, B.P. 5096, El Jadida 24002, Maroc</dd>
     </dl>
   </section>
 
@@ -31,15 +33,14 @@ require __DIR__ . '/../includes/header.php';
     <p>Pour toute question sur la plateforme, sur un compte ou sur vos données :</p>
     <dl>
       <dt>Email</dt><dd>[À COMPLÉTER]</dd>
-      <dt>Téléphone</dt><dd>[À COMPLÉTER]</dd>
     </dl>
   </section>
 
   <section class="accueil-legal-bloc" aria-labelledby="legal-hebergement">
     <h2 id="legal-hebergement">Hébergement</h2>
     <dl>
-      <dt>Hébergeur</dt><dd>[À COMPLÉTER]</dd>
-      <dt>Adresse de l'hébergeur</dt><dd>[À COMPLÉTER]</dd>
+      <dt>Hébergeur</dt><dd>Aucun hébergement public : la plateforme est une démonstration exécutée en local (XAMPP : Apache, PHP, MySQL/MariaDB) sur les postes de l'équipe.</dd>
+      <dt>Adresse de l'hébergeur</dt><dd>Sans objet (exécution en local).</dd>
     </dl>
   </section>
 
@@ -51,9 +52,9 @@ require __DIR__ . '/../includes/header.php';
        Les pages publiques n'affichent aucune donnée d'étudiant.</p>
     <p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant au contact ci-dessus.</p>
     <dl>
-      <dt>Cadre légal</dt><dd>[À COMPLÉTER] (au Maroc : loi n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel)</dd>
-      <dt>Déclaration auprès de l'autorité de contrôle</dt><dd>[À COMPLÉTER]</dd>
-      <dt>Durée de conservation</dt><dd>[À COMPLÉTER]</dd>
+      <dt>Cadre légal</dt><dd>Loi marocaine n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel.</dd>
+      <dt>Déclaration auprès de l'autorité de contrôle</dt><dd>Aucune déclaration auprès de la CNDP : projet académique de démonstration, qui ne traite que des données fictives.</dd>
+      <dt>Durée de conservation</dt><dd>Les données de démonstration sont conservées le temps du projet et supprimées à sa clôture.</dd>
     </dl>
   </section>
 
