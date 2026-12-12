@@ -42,7 +42,7 @@ if ($id !== null) {
     $st = $pdo->prepare(
         "SELECT o.id, o.titre, o.type_stage, o.description, o.objectifs, o.duree_semaines, o.date_debut,
                 o.date_limite, o.nb_postes, o.mode, o.ville, o.remunere, o.montant, o.filieres_visees,
-                o.niveaux_vises, en.raison_sociale, en.secteur, cat.nom AS categorie
+                o.niveaux_vises, en.id AS ent_id, en.raison_sociale, en.secteur, cat.nom AS categorie
          FROM offres o JOIN entreprises en ON en.id = o.entreprise_id
          LEFT JOIN categories cat ON cat.id = o.categorie_id
          WHERE o.id = ? AND $cond"
@@ -106,6 +106,9 @@ if ($id !== null) {
               <?php if ($user === null): ?><p class="small text-muted mt-2 mb-0">Il faut un compte étudiant pour postuler.</p><?php endif; ?>
             <?php else: ?>
               <p class="small text-muted mb-0">La candidature est réservée aux comptes étudiants.</p>
+            <?php endif; ?>
+            <?php if ($user !== null && in_array($user['role'], ['etudiant', 'pedago'], true)): ?>
+              <a class="btn btn-outline-danger btn-sm w-100 mt-3" href="<?= e(BASE_URL) ?>/signaler_entreprise.php?entreprise=<?= (int)$offre['ent_id'] ?>&amp;offre=<?= (int)$offre['id'] ?>">Signaler cette entreprise</a>
             <?php endif; ?>
           </aside>
         </div>
