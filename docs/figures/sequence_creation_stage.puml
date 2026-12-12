@@ -1,0 +1,33 @@
+@startuml
+title Séquence : acceptation par l'entreprise, confirmation de l'étudiant et création du stage
+actor "Entreprise (M3)" as ENT
+actor "Étudiant (M4)" as ETU
+participant "includes/candidatures.php\nchangerStatutCandidature()" as C
+participant "includes/stages.php\ncreerStage() (M6)" as S
+participant "includes/notifications.php\nnotify() (M1)" as N
+database "Base MySQL (PDO)" as DB
+
+== Phase 1 : Acceptation par l'entreprise ==
+ENT -> C : 1. Accepte le candidat (POST + CSRF + anti-IDOR)\nchangerStatutCandidature(id, 'acceptee', entUserId)
+C -> C : 2. Vérifie transition dans TRANSITIONS_CANDIDATURE
+C -> DB : 3. Transaction : UPDATE candidatures SET statut='acceptee' + INSERT historique_candidature
+C -> N : 4. notify(etudiant_user_id) & notify(pedago_user_id)
+N -> DB : 5. INSERT INTO notifications
+C -> DB : 6. COMMIT
+C --> ENT : 7. Statut mis à jour (« Acceptée »)
+
+== Phase 2 : Confirmation par l'étudiant et création du stage ==
+ETU -> C : 8. Confirme le stage (POST + CSRF)\nchangerStatutCandidature(id, 'confirmee', etuUserId)
+C -> C : 9. Vérifie transition 'acceptee' -> 'confirmee' (état terminal)
+C -> DB : 10. Transaction : UPDATE candidatures SET statut='confirmee' + INSERT historique_candidature
+C -> N : 11. notify(entreprise_user_id, 'stage', ...)
+N -> DB : 12. INSERT INTO notifications (entreprise)
+C -> DB : 13. COMMIT
+C -> S : 14. creerStage(candidatureId)
+S -> DB : 15. Contrôle idempotence (SELECT id FROM stages WHERE candidature_id = ?)
+S -> DB : 16. INSERT INTO stages (..., statut='a_valider') + journaliser('stage_cree')
+S -> N : 17. notify(pedago_user_id, 'stage', 'Nouveau stage à valider...')
+N -> DB : 18. INSERT INTO notifications (resp. pédagogique)
+S --> C : 19. Retourne $stageId
+C --> ETU : 20. Stage créé (« À valider ») -> /etudiant/mon_stage.php
+@enduml

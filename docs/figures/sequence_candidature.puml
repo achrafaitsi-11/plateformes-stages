@@ -1,0 +1,30 @@
+@startuml
+title Séquence : candidature d'un étudiant à une offre
+actor Étudiant as E
+participant "etudiant/postuler.php (M4)" as P
+participant "includes/matching.php (M5)" as M
+participant "includes/notifications.php (M1)" as N
+database "Base MySQL (PDO)" as DB
+
+E -> P : 1. POST /etudiant/postuler.php (offre_id, cv_id, lettre, message, CSRF)
+P -> P : 2. requireRole('etudiant') + csrf_check()
+P -> DB : 3. Vérifie offre publiée & date limite, unicité (etudiant_id, offre_id) et propriété du CV
+DB --> P : Résultat des contrôles
+
+alt Offre fermée/expirée, déjà postulé, CV invalide ou lettre < 20 car.
+  P --> E : Refus avec message flash explicite + redirection
+else Préconditions valides
+  P -> DB : 4. BEGIN TRANSACTION
+  P -> DB : 5. INSERT INTO candidatures (..., statut='envoyee')
+  P -> DB : 6. INSERT INTO historique_candidature (NULL -> 'envoyee')
+  P -> DB : 7. COMMIT
+  P -> M : 8. majScoreCandidature(candidatureId)
+  M -> M : 9. calculerScore() (score pondéré 0 à 100)
+  M -> DB : 10. UPDATE candidatures SET score_matching = ?
+  M --> P : Score enregistré
+  P -> N : 11. notify(entreprise_user_id, 'candidature_nouvelle', ...)
+  N -> DB : 12. INSERT INTO notifications (...)
+  N --> P : Notification créée
+  P --> E : 13. Flash succès + 302 -> /etudiant/candidatures.php
+end
+@enduml
