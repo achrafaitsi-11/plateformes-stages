@@ -2697,3 +2697,39 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
     box-shadow: none !important;
   }
 }
+
+/* ============================================================================
+ * Correctif mobile (≤ 767px) — espace étudiant
+ * - le décalage de 108px du thème bureau (rail latéral) n'était pas retiré sur téléphone
+ * - la barre d'onglets du bas dépassait de l'écran
+ * - grilles en « 1fr » élargies par leur contenu (histogramme, listes d'offres)
+ * - pagination et barre du haut trop larges
+ * ========================================================================== */
+@media (max-width: 767.98px) {
+  .theme-etu { padding: 0 12px 96px; }
+  .theme-etu .etu-sidebar,
+  .theme-etu .etu-sidebar:hover,
+  .theme-etu .etu-sidebar:focus-within {
+    top: auto; right: 10px; bottom: 10px; left: 10px;
+    width: calc(100vw - 20px); max-width: calc(100vw - 20px); box-sizing: border-box;
+    height: 68px; max-height: none; transform: none;
+    flex-direction: row; padding: 8px;
+  }
+  .theme-etu .etu-sidebar-nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; }
+  .theme-etu .etu-tuile { min-width: 0; }
+}
+@media (max-width: 1199.98px) {
+  .etu-dash, .etu-bas { grid-template-columns: minmax(0, 1fr); }
+  .etu-dash > *, .etu-bas > * { min-width: 0; }
+}
+.etu-offres-liste { grid-template-columns: minmax(0, 1fr); }
+.etu-offre-ligne, .etu-offre-infos { min-width: 0; }
+.etu-offre-infos strong, .etu-offre-infos small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.theme-etu .pagination { flex-wrap: wrap; justify-content: center; }
+.theme-etu .etu-topbar { min-width: 0; }
+.theme-etu .etu-recherche { min-width: 0; flex: 1 1 0; }
+.theme-etu .etu-recherche input { min-width: 0; width: 100%; }
+.etu-conversations { grid-template-columns: minmax(0, 1fr); }
+.etu-conv, .etu-conv-corps { min-width: 0; }
+.etu-conv-corps strong, .etu-conv-corps > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.etu-mix-corps { flex-wrap: wrap; }
