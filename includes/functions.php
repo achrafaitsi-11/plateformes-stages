@@ -32,3 +32,20 @@ function journaliser(string $action, ?string $detail = null): void
     $stmt = getPdo()->prepare('INSERT INTO journal_audit (user_id, action, detail, ip) VALUES (?, ?, ?, ?)');
     $stmt->execute([$_SESSION['user_id'] ?? null, $action, $detail, $_SERVER['REMOTE_ADDR'] ?? null]);
 }
+
+/**
+ * Vrai si le compte est lié à un stage (comme étudiant ou comme entreprise).
+ * Un tel compte ne peut pas être supprimé (historique des stages) : on le bannit à la place.
+ */
+function compteAStage(int $userId): bool
+{
+    $stmt = getPdo()->prepare(
+        'SELECT 1 FROM stages s
+           LEFT JOIN etudiants e   ON e.id = s.etudiant_id
+           LEFT JOIN entreprises n ON n.id = s.entreprise_id
+          WHERE e.user_id = ? OR n.user_id = ?
+          LIMIT 1'
+    );
+    $stmt->execute([$userId, $userId]);
+    return $stmt->fetchColumn() !== false;
+}

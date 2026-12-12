@@ -44,9 +44,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     journaliser('utilisateur_banni', 'user_id=' . $userId);
                     flash('danger', 'Compte ' . $u['email'] . ' banni.');
                 } elseif ($action === 'supprimer') {
-                    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
-                    journaliser('utilisateur_supprime', 'user_id=' . $userId . ',email=' . $u['email']);
-                    flash('warning', 'Compte ' . $u['email'] . ' supprimé définitivement.');
+                    if (compteAStage($userId)) {
+                        flash('danger', 'Le compte ' . $u['email'] . ' est lié à un stage et ne peut pas être supprimé. Utilisez « Bannir » à la place.');
+                    } else {
+                        try {
+                            $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
+                            journaliser('utilisateur_supprime', 'user_id=' . $userId . ',email=' . $u['email']);
+                            flash('warning', 'Compte ' . $u['email'] . ' supprimé définitivement.');
+                        } catch (PDOException $ex) {
+                            flash('danger', 'Le compte ' . $u['email'] . ' n\'a pas pu être supprimé (données liées). Utilisez « Bannir » à la place.');
+                        }
+                    }
                 } elseif ($action === 'reset_mdp') {
                     $jeton = creerJetonReset($userId);
                     $lien = appUrl('/reset_password.php?token=' . $jeton);

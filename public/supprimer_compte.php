@@ -22,6 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = 'Mot de passe actuel incorrect.';
     }
 
+    if (compteAStage((int)$user['id'])) {
+        $erreurs[] = 'Votre compte est lié à un stage : il ne peut pas être supprimé. Contactez l\'administration.';
+    }
+
     if ($user['role'] === 'admin') {
         $nbAdmins = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND statut = 'actif'")->fetchColumn();
         if ($nbAdmins <= 1) {
@@ -33,8 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $userId = (int)$user['id'];
         $email = $user['email'];
         journaliser('compte_supprime_par_utilisateur', 'user_id=' . $userId . ',email=' . $email);
-        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
+        // Déconnexion avant la suppression : logout() journalise avec l'id de session,
+        // qui ne doit plus pointer vers un compte supprimé.
         logout();
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
         session_start();
         flash('info', 'Votre compte a été supprimé définitivement.');
         redirect('/index.php');
