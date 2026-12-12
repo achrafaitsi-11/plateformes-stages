@@ -1,0 +1,32 @@
+@startuml
+title Séquence : connexion (onglet, rôle, blocage après 5 échecs)
+actor Utilisateur as U
+participant "public/login.php" as L
+participant "includes/auth.php" as A
+database "Base MySQL (PDO)" as DB
+
+U -> L : 1. POST /login.php (onglet profil, email, mot de passe, CSRF)
+L -> L : 2. csrf_check() (hash_equals, sinon 403)
+L -> A : 3. login(email, password, roleAttendu)
+A -> DB : 4. SELECT id, password_hash, role, statut, tentatives_echec, bloque FROM users
+DB --> A : $u (ou vide)
+
+alt Compte inconnu ou bloque_jusqua > NOW()
+  A -> A : Hachage factice (anti-énumération)
+  A --> L : Erreur générique ou « Compte temporairement bloqué »
+else Mot de passe incorrect (!password_verify)
+  alt tentatives_echec + 1 >= 5
+    A -> DB : 5a. UPDATE users (bloque_jusqua = NOW() + 15 min) + journal_audit('login_bloque')
+  else tentatives_echec + 1 < 5
+    A -> DB : 5b. UPDATE users SET tentatives_echec = tentatives_echec + 1
+  end
+  A --> L : « Email ou mot de passe incorrect. »
+else Statut invalide ou mauvais onglet (role != roleAttendu && role != 'admin')
+  A --> L : Refus explicite (vérifier email, compte inactif ou mauvais onglet)
+else Authentification réussie
+  A -> A : 6. session_regenerate_id(true) + $_SESSION['user_id'] + rehash Argon2id si besoin
+  A -> DB : 7. UPDATE users (reset tentatives, derniere_connexion) + journal_audit('login_ok')
+  A --> L : 8. null (succès)
+  L --> U : 9. 302 Redirect vers dashboardPath(role)
+end
+@enduml
