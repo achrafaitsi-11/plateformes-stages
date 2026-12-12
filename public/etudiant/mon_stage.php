@@ -151,7 +151,10 @@ require __DIR__ . '/../../includes/header.php';
       <div class="col-md-4"><strong>Encadrant entreprise :</strong><br>
         <?= $stage['encadrant_entreprise_nom'] ? e($stage['encadrant_entreprise_nom']) : '<span class="text-muted">Pas encore désigné</span>' ?></div>
       <div class="col-md-4"><strong>Encadrant pédagogique :</strong><br>
-        <?= $stage['ped_nom'] ? e($stage['ped_prenom'] . ' ' . $stage['ped_nom']) : '<span class="text-muted">Pas encore désigné</span>' ?></div>
+        <?= $stage['ped_nom'] ? e($stage['ped_prenom'] . ' ' . $stage['ped_nom']) : '<span class="text-muted">Pas encore désigné</span>' ?>
+        <?php if ($stage['ped_user_id']): ?>
+          <br><a class="btn btn-sm btn-outline-primary mt-1" href="<?= e(BASE_URL) ?>/conversation.php?s=<?= (int)$stage['id'] ?>&amp;avec=<?= (int)$stage['ped_user_id'] ?>">Écrire à mon encadrant</a>
+        <?php endif; ?></div>
     </div>
     <?php if ($avancement !== null): ?>
       <div class="mt-3"><div class="small text-muted mb-1">Temps écoulé</div><?= etuBarreProgression($avancement) ?></div>

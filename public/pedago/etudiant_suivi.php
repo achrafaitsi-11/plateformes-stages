@@ -197,6 +197,9 @@ require __DIR__ . '/../../includes/header.php';
       <div class="d-flex gap-2 align-items-center">
         <?= badgeStatutStage((string)$stage['statut']) ?>
         <a class="btn btn-sm btn-primary" href="<?= e(BASE_URL) ?>/pedago/valider_stage.php?id=<?= (int)$stage['id'] ?>">Valider / Évaluer</a>
+        <?php $stConv = stageConversation((int)$stage['id']); ?>
+        <a class="btn btn-sm btn-outline-primary" href="<?= e(BASE_URL) ?>/conversation.php?s=<?= (int)$stage['id'] ?>&amp;avec=<?= (int)$stConv['etudiant_user_id'] ?>">Écrire à l'étudiant</a>
+        <a class="btn btn-sm btn-outline-primary" href="<?= e(BASE_URL) ?>/conversation.php?s=<?= (int)$stage['id'] ?>&amp;avec=<?= (int)$stConv['entreprise_user_id'] ?>">Écrire à l'entreprise</a>
       </div>
     </div>
 
