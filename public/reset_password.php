@@ -20,7 +20,7 @@ if ($userId !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = getPdo();
         $pdo->beginTransaction();
         $pdo->prepare('UPDATE users SET password_hash = ?, tentatives_echec = 0, bloque_jusqua = NULL WHERE id = ?')
-            ->execute([password_hash($mdp, PASSWORD_DEFAULT), $userId]);
+            ->execute([hacherMotDePasse($mdp), $userId]);
         $pdo->prepare('UPDATE password_resets SET utilise = 1 WHERE user_id = ?')->execute([$userId]);
         $pdo->commit();
         $_SESSION['user_id'] = $userId; // pour que journaliser() enregistre le bon utilisateur

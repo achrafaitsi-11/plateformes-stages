@@ -50,6 +50,12 @@ function currentProfileId(string $table): ?int
     return $id === false ? null : (int)$id;
 }
 
+/** Hachage des mots de passe : Argon2id (cahier des charges, sécurité) si PHP le propose, sinon bcrypt. */
+function hacherMotDePasse(string $motDePasse): string
+{
+    return password_hash($motDePasse, defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT);
+}
+
 const LOGIN_MAX_ECHECS = 5;
 const LOGIN_BLOCAGE_MINUTES = 15;
 
@@ -106,6 +112,10 @@ function login(string $email, string $password, ?string $roleAttendu = null): ?s
     $_SESSION['user_id'] = (int)$u['id'];
     $pdo->prepare('UPDATE users SET tentatives_echec = 0, bloque_jusqua = NULL, derniere_connexion = NOW() WHERE id = ?')
         ->execute([$u['id']]);
+    // Anciens hachages (bcrypt des comptes de démo) : convertis en Argon2id à la connexion.
+    if (defined('PASSWORD_ARGON2ID') && password_needs_rehash($u['password_hash'], PASSWORD_ARGON2ID)) {
+        $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([hacherMotDePasse($password), $u['id']]);
+    }
     journaliser('login_ok');
     return null;
 }

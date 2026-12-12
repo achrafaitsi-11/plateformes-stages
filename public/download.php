@@ -1,10 +1,10 @@
 <?php
 /**
  * Téléchargement contrôlé des fichiers de storage/ (jamais d'accès direct).
- *   download.php?t=cv&id=12        CV : propriétaire, entreprise destinataire d'une candidature, pedago, admin
+ *   download.php?t=cv&id=12        CV : propriétaire, entreprise destinataire d'une candidature, pedago de son périmètre, admin
  *   download.php?t=logo&id=3       logo d'entreprise : public
  *   download.php?t=justificatif&id=3  justificatif entreprise : propriétaire ou admin
- *   download.php?t=certification&id=5 justificatif PDF d'une certification : l'étudiant, pedago, admin (M4)
+ *   download.php?t=certification&id=5 justificatif PDF d'une certification : l'étudiant, pedago de son périmètre, admin (M4)
  * TODO M1/M6 : lettres, rapports, attestations (même schéma : vérifier le droit, puis servir).
  */
 require __DIR__ . '/../includes/bootstrap.php';
@@ -24,6 +24,13 @@ function envoyerFichier(string $dossier, ?string $nom, string $nomAffiche): neve
     header('Content-Disposition: inline; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $nomAffiche) . '"');
     readfile($chemin);
     exit;
+}
+
+/** Le resp. péda connecté suit-il cet étudiant (même périmètre que l'espace pédago) ? */
+function pedagoSuitEtudiant(int $etudiantId): bool
+{
+    $pedagoId = currentProfileId('responsables_pedago');
+    return $pedagoId !== null && pedagoPeutVoirEtudiant($pedagoId, $etudiantId);
 }
 
 function refuser(): never
@@ -56,8 +63,10 @@ if ($type === 'cv') {
         http_response_code(404);
         exit('Fichier introuvable.');
     }
-    $ok = in_array($user['role'], ['admin', 'pedago'], true);
-    if ($user['role'] === 'etudiant') {
+    $ok = $user['role'] === 'admin';
+    if ($user['role'] === 'pedago') {
+        $ok = pedagoSuitEtudiant((int)$cv['etudiant_id']);
+    } elseif ($user['role'] === 'etudiant') {
         $ok = currentProfileId('etudiants') === (int)$cv['etudiant_id'];
     } elseif ($user['role'] === 'entreprise') {
         $q = $pdo->prepare(
@@ -79,7 +88,8 @@ if ($type === 'certification') {
         http_response_code(404);
         exit('Fichier introuvable.');
     }
-    $ok = in_array($user['role'], ['admin', 'pedago'], true)
+    $ok = $user['role'] === 'admin'
+        || ($user['role'] === 'pedago' && pedagoSuitEtudiant((int)$ct['etudiant_id']))
         || ($user['role'] === 'etudiant' && currentProfileId('etudiants') === (int)$ct['etudiant_id']);
     $ok || refuser();
     envoyerFichier('certifications', $ct['fichier'], 'certification-' . $id . '.pdf');
@@ -88,7 +98,7 @@ if ($type === 'certification') {
 if ($type === 'rapport') {
     // Rapport de stage : l'étudiant du stage, l'entreprise du stage, le pédagogique et l'admin.
     $s = $pdo->prepare(
-        'SELECT r.fichier, r.version, st.etudiant_id, st.entreprise_id
+        'SELECT r.fichier, r.version, r.stage_id, st.etudiant_id, st.entreprise_id
          FROM rapports_stage r JOIN stages st ON st.id = r.stage_id WHERE r.id = ?'
     );
     $s->execute([$id]);
@@ -97,8 +107,11 @@ if ($type === 'rapport') {
         http_response_code(404);
         exit('Fichier introuvable.');
     }
-    $ok = in_array($user['role'], ['admin', 'pedago'], true);
-    if ($user['role'] === 'etudiant') {
+    $ok = $user['role'] === 'admin';
+    if ($user['role'] === 'pedago') {
+        $pedagoId = currentProfileId('responsables_pedago');
+        $ok = $pedagoId !== null && pedagoPeutVoirStage($pedagoId, (int)$rap['stage_id']);
+    } elseif ($user['role'] === 'etudiant') {
         $ok = currentProfileId('etudiants') === (int)$rap['etudiant_id'];
     } elseif ($user['role'] === 'entreprise') {
         $ok = currentProfileId('entreprises') === (int)$rap['entreprise_id'];
