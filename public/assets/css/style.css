@@ -2733,6 +2733,7 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 .etu-conv, .etu-conv-corps { min-width: 0; }
 .etu-conv-corps strong, .etu-conv-corps > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .etu-mix-corps { flex-wrap: wrap; }
+/* ============================================================================
  * 35. TABLEAU DE BORD ÉTUDIANT : offres recommandées (T68, M5)
  *     La section est sous le premier écran : la page peut défiler (la section 20 l'interdisait),
  *     et les panneaux du haut gardent exactement leur hauteur d'avant.
