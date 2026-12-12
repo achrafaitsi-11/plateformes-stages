@@ -23,7 +23,15 @@ require __DIR__ . '/../includes/header.php';
        Il s'agit d'un projet pédagogique, sans activité commerciale.</p>
     <dl>
       <dt>Responsable de la publication</dt><dd>L'équipe du projet NEXORA</dd>
-      <dt>Équipe du projet</dt><dd>Six étudiants de l'ENSA El Jadida (module Développement Web, CCN2)</dd>
+      <dt>Équipe du projet</dt><dd>Six étudiants de l'ENSA El Jadida (module Développement Web, CCN2) :
+        <ul>
+          <li>M1 : Achraf Ait Si</li>
+          <li>M2 : Anas Al Kanouny</li>
+          <li>M3 : Yassin Chtioui</li>
+          <li>M4 : Ahmed Alfadl Belhaj</li>
+          <li>M5 : Youssef Aziz</li>
+          <li>M6 : Aymen Boulahya</li>
+        </ul></dd>
       <dt>Adresse</dt><dd>ENSA El Jadida, Route d'Azemmour, El Haouzia, B.P. 5096, El Jadida 24002, Maroc</dd>
     </dl>
   </section>
@@ -32,7 +40,8 @@ require __DIR__ . '/../includes/header.php';
     <h2 id="legal-contact">Contact</h2>
     <p>Pour toute question sur la plateforme, sur un compte ou sur vos données :</p>
     <dl>
-      <dt>Email</dt><dd>[À COMPLÉTER]</dd>
+      <dt>Email</dt><dd><a href="mailto:achrafaits777@gmail.com">achrafaits777@gmail.com</a>,
+        <a href="mailto:ahmadalfadlbelhaj@gmail.com">ahmadalfadlbelhaj@gmail.com</a></dd>
     </dl>
   </section>
 
