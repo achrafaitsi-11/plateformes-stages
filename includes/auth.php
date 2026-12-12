@@ -58,7 +58,12 @@ const LOGIN_BLOCAGE_MINUTES = 15;
  * Message volontairement identique pour « email inconnu » et « mauvais mot de passe »
  * (pas d'énumération des comptes), avec un hachage factice pour garder un temps de réponse proche.
  */
-function login(string $email, string $password): ?string
+/**
+ * $roleAttendu : rôle de l'onglet utilisé sur login.php ('etudiant', 'entreprise', 'pedago').
+ * Un compte d'un autre rôle est refusé (cahier des charges 3.3, règle 2), sauf l'administrateur.
+ * Le refus n'intervient qu'après un mot de passe correct : il ne révèle rien sur les comptes.
+ */
+function login(string $email, string $password, ?string $roleAttendu = null): ?string
 {
     $pdo = getPdo();
     $stmt = $pdo->prepare('SELECT id, password_hash, role, statut, tentatives_echec, (bloque_jusqua IS NOT NULL AND bloque_jusqua > NOW()) AS bloque FROM users WHERE email = ?');
@@ -89,6 +94,12 @@ function login(string $email, string $password): ?string
     }
     if (in_array($u['statut'], ['rejete', 'suspendu'], true)) {
         return 'Ce compte n\'est pas autorisé à se connecter. Contactez l\'administration.';
+    }
+
+    if ($roleAttendu !== null && $u['role'] !== 'admin' && $u['role'] !== $roleAttendu) {
+        $libelles = ['etudiant' => 'Étudiant', 'entreprise' => 'Entreprise', 'pedago' => 'Resp. pédagogique'];
+        return 'Ce compte n\'est pas un compte « ' . ($libelles[$roleAttendu] ?? $roleAttendu)
+            . ' ». Utilisez l\'onglet « ' . ($libelles[$u['role']] ?? $u['role']) . ' ».';
     }
 
     session_regenerate_id(true);
