@@ -196,8 +196,14 @@ function etuAffinite(array $offre, array $prefs): int
     return calculerScore($prefs, $offre);
 }
 
+/** Score minimum (%) pour recommander une offre à l'étudiant (cahier des charges §9.4). */
+const ETU_SEUIL_RECOMMANDATION = 40;
+
 /**
- * Offres ouvertes auxquelles l'étudiant n'a pas encore postulé, triées par affinité.
+ * Offres ouvertes auxquelles l'étudiant n'a pas encore postulé, triées par affinité
+ * (même périmètre et même ordre que etudiant/matching.php).
+ * Chaque offre renvoyée a aussi 'communes' et 'manquantes' : noms des compétences demandées
+ * que l'étudiant possède / ne possède pas.
  * @return array{offres: array, pour_moi: int}  pour_moi = nombre d'offres à 60 % ou plus
  */
 function etuStatOffresPourMoi(PDO $pdo, int $etudiantId, int $limite = 4): array
@@ -214,33 +220,48 @@ function etuStatOffresPourMoi(PDO $pdo, int $etudiantId, int $limite = 4): array
                   WHERE oc.offre_id = o.id) AS commun
          FROM offres o JOIN entreprises en ON en.id = o.entreprise_id
          LEFT JOIN candidatures c ON c.offre_id = o.id AND c.etudiant_id = ?
-         WHERE " . ETU_SQL_OFFRE_OUVERTE . " AND c.id IS NULL
-         ORDER BY o.created_at DESC LIMIT 100"
+         WHERE " . ETU_SQL_OFFRE_OUVERTE . " AND c.id IS NULL"
     );
     $q->execute([$etudiantId, $etudiantId]);
     $offres = $q->fetchAll();
 
     // Compétences de toutes ces offres en une seule requête (pas une requête par offre).
     $competences = [];
+    $noms = [];   // [competence_id => nom]
     if ($offres) {
         $ids = array_map(fn($o) => (int)$o['id'], $offres);
         $q = $pdo->prepare(
-            'SELECT offre_id, competence_id, obligatoire FROM offre_competences
-             WHERE offre_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+            'SELECT oc.offre_id, oc.competence_id, oc.obligatoire, co.nom
+             FROM offre_competences oc JOIN competences co ON co.id = oc.competence_id
+             WHERE oc.offre_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')
+             ORDER BY oc.obligatoire DESC, co.nom'
         );
         $q->execute($ids);
         foreach ($q->fetchAll() as $l) {
             $competences[(int)$l['offre_id']][(int)$l['competence_id']] = (int)$l['obligatoire'];
+            $noms[(int)$l['competence_id']] = $l['nom'];
         }
     }
 
     foreach ($offres as &$o) {
-        $o['affinite'] = etuAffinite($o + ['competences' => $competences[(int)$o['id']] ?? []], $etudiant);
+        $o['competences'] = $competences[(int)$o['id']] ?? [];
+        $o['affinite'] = etuAffinite($o, $etudiant);
     }
     unset($o);
-    usort($offres, fn($a, $b) => $b['affinite'] <=> $a['affinite']);
+    usort($offres, fn($a, $b) => $b['affinite'] <=> $a['affinite'] ?: (int)$b['id'] <=> (int)$a['id']);
+
+    // Compétences en commun / manquantes : seulement pour les offres renvoyées.
+    $meilleures = array_slice($offres, 0, $limite);
+    foreach ($meilleures as &$o) {
+        $manquantes = detailScore($etudiant, $o)['manquantes'];
+        $communes = array_diff(array_keys($o['competences']), $manquantes);
+        $enNoms = fn(array $ids) => array_values(array_map(fn($id) => $noms[$id], $ids));
+        $o['communes'] = $enNoms($communes);
+        $o['manquantes'] = $enNoms($manquantes);
+    }
+    unset($o);
     return [
-        'offres'   => array_slice($offres, 0, $limite),
+        'offres'   => $meilleures,
         'pour_moi' => count(array_filter($offres, fn($o) => $o['affinite'] >= 60)),
     ];
 }

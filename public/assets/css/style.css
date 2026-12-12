@@ -2733,3 +2733,31 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 .etu-conv, .etu-conv-corps { min-width: 0; }
 .etu-conv-corps strong, .etu-conv-corps > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .etu-mix-corps { flex-wrap: wrap; }
+ * 35. TABLEAU DE BORD ÉTUDIANT : offres recommandées (T68, M5)
+ *     La section est sous le premier écran : la page peut défiler (la section 20 l'interdisait),
+ *     et les panneaux du haut gardent exactement leur hauteur d'avant.
+ * ========================================================================== */
+@media (min-width: 1200px) and (min-height: 640px) {
+  .theme-etu:has(.etu-reco) { height: auto; min-height: 100vh; overflow: visible; }
+  .theme-etu:has(.etu-reco) footer { display: block; }
+  /* 98px = barre du haut (48 + 14 de marge) + marges du contenu (16 + 20) */
+  .theme-etu:has(.etu-reco) .etu-dash { flex: none; height: calc(100vh - 98px); height: calc(100dvh - 98px); }
+}
+.theme-etu .etu-reco { margin-top: 16px; }
+.theme-etu .etu-reco-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.theme-etu .etu-reco-carte {
+  display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: 14px 16px;
+  border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .10);
+  transition: border-color .35s var(--ease), background-color .35s var(--ease);
+}
+.theme-etu .etu-reco-carte:hover { background: rgba(255, 255, 255, .08); border-color: rgba(var(--accent-rgb), .4); }
+.theme-etu .etu-reco-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
+.theme-etu .etu-reco-haut h3 { margin: 0; font-size: .92rem; font-weight: 650; line-height: 1.35; word-wrap: break-word; overflow-wrap: break-word; min-width: 0; }
+.theme-etu .etu-reco-haut .badge { flex: 0 0 auto; }
+.theme-etu .etu-reco-entreprise { margin: 0; font-size: .8rem; color: var(--glacier-deep); }
+.theme-etu .etu-reco-competences { margin: 0; font-size: .78rem; color: var(--muted); }
+.theme-etu .etu-reco-competences b { color: var(--glacier-deep); font-weight: 650; }
+.theme-etu .etu-reco-boutons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; padding-top: .3rem; }
+.theme-etu .etu-reco-vide { margin: .4rem 0; color: var(--glacier-deep); }
+@media (max-width: 1399.98px) { .theme-etu .etu-reco-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767.98px)  { .theme-etu .etu-reco-grille { grid-template-columns: minmax(0, 1fr); } }

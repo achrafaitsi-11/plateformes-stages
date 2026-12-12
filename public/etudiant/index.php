@@ -1,9 +1,10 @@
 <?php
 /**
- * Tableau de bord étudiant (cahier des charges §6.1) : tient sur un seul écran, sans défilement.
+ * Tableau de bord étudiant (cahier des charges §6.1) : l'essentiel tient sur un seul écran.
  *   - zone d'accueil avec pastilles flottantes (offres ouvertes, entretien, favoris…)
  *   - mix des candidatures (anneau) et histogramme d'activité (jours / semaines)
  *   - colonne de droite : vue d'ensemble (4 chiffres), récapitulatif de la semaine, messages récents
+ *   - sous cet écran, en défilant : offres recommandées (matching, score ≥ 40 %)
  * Le détail (entonnoir, marché, compétences, échéances) est dans statistiques.php.
  * Page en lecture seule : aucune action POST ici.
  */
@@ -65,7 +66,8 @@ $entonnoir   = etuStatEntonnoir($pdo, $etudiantId);           // étapes atteint
 $delai       = etuStatDelaiReponse($pdo, $etudiantId);        // jours avant 1re réponse
 $marche      = etuStatMarche($pdo);                           // offres ouvertes
 $compMarche  = etuStatCompetencesMarche($pdo, $etudiantId);   // compétences demandées
-$pourMoi     = etuStatOffresPourMoi($pdo, $etudiantId);       // offres triées par affinité
+$pourMoi     = etuStatOffresPourMoi($pdo, $etudiantId, 4);    // 4 meilleures offres par score de matching
+$recommandees = array_filter($pourMoi['offres'], fn($o) => $o['affinite'] >= ETU_SEUIL_RECOMMANDATION);
 $echeances   = etuStatEcheances($pdo, $etudiantId);
 $recente     = etuStatActiviteRecente($pdo, $etudiantId);
 
@@ -267,4 +269,47 @@ $libellesModes = ['presentiel' => 'Présentiel', 'hybride' => 'Hybride', 'distan
     </section>
   </aside>
 </div>
+
+<!-- ===== Offres recommandées (matching M5) : sous le premier écran ===== -->
+<section class="etu-panneau etu-reco" aria-labelledby="etu-reco-titre">
+  <header class="etu-panneau-tete">
+    <div>
+      <h2 id="etu-reco-titre">Offres recommandées pour toi</h2>
+      <p>Les meilleures offres d'après ton profil, à partir de <?= ETU_SEUIL_RECOMMANDATION ?> % de compatibilité</p>
+    </div>
+    <a class="etu-etiquette" href="<?= e(BASE_URL) ?>/etudiant/matching.php">Voir tout le matching</a>
+  </header>
+  <?php if (!$recommandees): ?>
+    <p class="etu-reco-vide">
+      Aucune offre n'atteint <?= ETU_SEUIL_RECOMMANDATION ?> % pour le moment. Complète
+      <a href="<?= e(BASE_URL) ?>/etudiant/competences.php">tes compétences</a> et
+      <a href="<?= e(BASE_URL) ?>/etudiant/preferences.php">tes préférences de stage</a>
+      pour recevoir des recommandations.
+    </p>
+  <?php else: ?>
+    <div class="etu-reco-grille">
+      <?php foreach ($recommandees as $o): ?>
+        <article class="etu-reco-carte">
+          <div class="etu-reco-haut">
+            <h3><?= e($o['titre']) ?></h3>
+            <?= badgeScoreMatching((int)$o['affinite']) ?>
+          </div>
+          <p class="etu-reco-entreprise"><?= e($o['raison_sociale']) ?><?= $o['ville'] ? ' · ' . e($o['ville']) : '' ?></p>
+          <p class="etu-reco-competences">
+            <?php if (!$o['communes'] && !$o['manquantes']): ?>
+              Aucune compétence précise demandée.
+            <?php else: ?>
+              <b>Compétences en commun :</b> <?= e($o['communes'] ? implode(', ', $o['communes']) : 'aucune') ?>
+              — <b>Manquantes :</b> <?= e($o['manquantes'] ? implode(', ', $o['manquantes']) : 'aucune') ?>
+            <?php endif; ?>
+          </p>
+          <div class="etu-reco-boutons">
+            <a class="btn btn-sm btn-outline-secondary" href="<?= e(BASE_URL) ?>/etudiant/offre_detail.php?id=<?= (int)$o['id'] ?>">Voir l'offre</a>
+            <a class="btn btn-sm btn-primary" href="<?= e(BASE_URL) ?>/etudiant/postuler.php?offre=<?= (int)$o['id'] ?>">Postuler</a>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+</section>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>
