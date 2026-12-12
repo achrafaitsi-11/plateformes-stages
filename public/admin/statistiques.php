@@ -6,6 +6,7 @@
  * aucun script inline (CSP), le code est dans assets/js/statistiques.js.
  */
 require __DIR__ . '/../../includes/bootstrap.php';
+require_once __DIR__ . '/../../includes/stats_plateforme.php';
 
 $admin = requireRole('admin');
 $pdo = getPdo();
@@ -20,28 +21,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recal
 }
 
 // ---- Chiffres clés ----
+$placement = statPlacement($pdo);   // même calcul que le tableau de bord admin
 $cles = [
-    'etudiants'   => (int)$pdo->query('SELECT COUNT(*) FROM etudiants')->fetchColumn(),
+    'etudiants'   => $placement['total'],
     'entreprises' => (int)$pdo->query("SELECT COUNT(*) FROM entreprises WHERE statut_validation = 'validee'")->fetchColumn(),
     'offres'      => (int)$pdo->query("SELECT COUNT(*) FROM offres WHERE statut = 'publiee'")->fetchColumn(),
     'candidatures'=> (int)$pdo->query('SELECT COUNT(*) FROM candidatures')->fetchColumn(),
     'stages'      => (int)$pdo->query('SELECT COUNT(*) FROM stages')->fetchColumn(),
 ];
-// Étudiants placés : candidature acceptée (ou confirmée) ou stage non refusé / non annulé.
-$places = (int)$pdo->query(
-    "SELECT COUNT(*) FROM etudiants e
-     WHERE EXISTS (SELECT 1 FROM candidatures c WHERE c.etudiant_id = e.id AND c.statut IN ('acceptee', 'confirmee'))
-        OR EXISTS (SELECT 1 FROM stages s WHERE s.etudiant_id = e.id AND s.statut NOT IN ('refuse', 'annule'))"
-)->fetchColumn();
-$tauxPlacement = $cles['etudiants'] > 0 ? (int)round(100 * $places / $cles['etudiants']) : 0;
+$places = $placement['places'];
+$tauxPlacement = $placement['taux'];
 
 // ---- Graphique 1 : offres publiées par domaine ----
-$parDomaine = $pdo->query(
-    "SELECT COALESCE(cat.nom, 'Sans domaine') AS libelle, COUNT(*) AS n
-     FROM offres o LEFT JOIN categories cat ON cat.id = o.categorie_id
-     WHERE o.statut = 'publiee'
-     GROUP BY libelle ORDER BY n DESC, libelle"
-)->fetchAll();
+$parDomaine = statOffresParDomaine($pdo);
 
 // ---- Graphique 2 : candidatures par statut (ordre du cycle de vie) ----
 $nbParStatut = $pdo->query('SELECT statut, COUNT(*) FROM candidatures GROUP BY statut')->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -53,21 +45,7 @@ foreach (STATUTS_CANDIDATURE_META as $statut => [$libelle]) {
 }
 
 // ---- Graphique 3 : candidatures par mois (12 derniers mois, mois vides à 0) ----
-$debut = date('Y-m-01', strtotime('first day of -11 months'));
-$q = $pdo->prepare(
-    "SELECT DATE_FORMAT(created_at, '%Y-%m') AS mois, COUNT(*) AS n
-     FROM candidatures WHERE created_at >= ? GROUP BY mois"
-);
-$q->execute([$debut]);
-$nbParMois = $q->fetchAll(PDO::FETCH_KEY_PAIR);
-$nomsMois = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-$moisLibelles = [];
-$moisValeurs = [];
-for ($i = 0; $i < 12; $i++) {
-    $t = strtotime($debut . " +$i months");
-    $moisLibelles[] = $nomsMois[(int)date('n', $t)] . ' ' . date('y', $t);
-    $moisValeurs[] = (int)($nbParMois[date('Y-m', $t)] ?? 0);
-}
+['etiquettes' => $moisLibelles, 'valeurs' => $moisValeurs] = statCandidaturesParMois($pdo);
 
 // ---- Graphique 4 : répartition des scores de matching ----
 $tranches = $pdo->query(

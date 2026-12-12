@@ -78,8 +78,9 @@ function etuSvgSparkline(array $valeurs, string $couleur = 'glacier'): string
  * @param string[] $etiquettes  libellés de l'axe horizontal (ex. « 07/12 »)
  * @param int[]    $valeurs
  * @param string   $unite       mot affiché dans l'info-bulle (ex. « candidature(s) »)
+ * @param string   $periode     unité de l'axe, pour les lecteurs d'écran (ex. « mois »)
  */
-function etuSvgAires(array $etiquettes, array $valeurs, string $unite): string
+function etuSvgAires(array $etiquettes, array $valeurs, string $unite, string $periode = 'semaines'): string
 {
     $w = 640; $h = 220;
     $g = 30; $d = 12; $haut = 14; $bas = 28;           // marges gauche, droite, haut, bas
@@ -100,7 +101,7 @@ function etuSvgAires(array $etiquettes, array $valeurs, string $unite): string
     $ligne = etuCheminLisse($pts, $haut, $haut + $hauteurUtile);
     $id = etuSvgId('aire');
 
-    $svg = '<svg class="etu-aires" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Évolution sur ' . $n . ' semaines">'
+    $svg = '<svg class="etu-aires" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Évolution sur ' . $n . ' ' . e($periode) . '">'
          . '<defs><linearGradient id="' . $id . '" x1="0" y1="0" x2="0" y2="1">'
          . '<stop offset="0" stop-color="var(--glacier)" stop-opacity=".55"/><stop offset="1" stop-color="var(--glacier)" stop-opacity="0"/></linearGradient></defs>';
 
@@ -209,6 +210,26 @@ function etuHtmlBarres(array $etiquettes, array $valeurs, string $unite, int $pa
         $html .= '<span' . ($visible ? '' : ' class="vide"') . '>' . ($visible ? e($lib) : '') . '</span>';
     }
     return $html . '</div></div>';
+}
+
+/**
+ * Classement en barres horizontales : lisible avec des libellés longs (ex. noms de domaines).
+ * Utilise les styles .etu-competences existants.
+ * @param string[] $etiquettes
+ * @param int[]    $valeurs
+ */
+function etuHtmlClassement(array $etiquettes, array $valeurs, string $unite): string
+{
+    $valeurs = array_values(array_map('intval', $valeurs));
+    $max = max($valeurs ?: [0]);
+    $html = '<ul class="etu-competences">';
+    foreach (array_values($etiquettes) as $i => $lib) {
+        $v = $valeurs[$i] ?? 0;
+        $html .= '<li class="etu-acquise"><span class="etu-competence-nom" title="' . e($lib) . '">' . e($lib) . '</span>'
+               . sprintf('<span class="etu-competence-piste"><span style="--w: %d%%; --i: %d"></span></span>', $max > 0 ? (int)round(100 * $v / $max) : 0, $i)
+               . '<span class="etu-competence-n">' . $v . ' ' . e($unite) . ($v > 1 ? 's' : '') . '</span></li>';
+    }
+    return $html . '</ul>';
 }
 
 /** Demi-jauge (arc de 180°) avec le pourcentage au centre : petite carte « taux de réponse ». */
