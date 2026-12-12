@@ -100,7 +100,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="accueil">
 
   <!-- ===================== Hero ===================== -->
-  <section class="accueil-hero" aria-labelledby="accueil-titre" data-forme="sphere">
+  <section class="accueil-hero" aria-labelledby="accueil-titre" data-scene="logo">
     <div class="accueil-hero-texte">
       <p class="accueil-marque">
         <span class="accueil-slogan">Your next opportunity starts here.</span>
@@ -170,7 +170,7 @@ require __DIR__ . '/../includes/header.php';
 
   <!-- ===================== Qui êtes-vous ? (visiteurs) ===================== -->
   <?php if (!$user): ?>
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils" data-scene="decollage">
     <div class="accueil-section-entete">
       <h2 id="accueil-profils">Qui êtes-vous ?</h2>
       <p>Choisis ton profil : chaque compte a son propre formulaire d'inscription.</p>
@@ -203,7 +203,7 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
 
   <!-- ===================== Chiffres clés ===================== -->
-  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés" data-forme="grille">
+  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés" data-scene="decollage">
     <?php foreach ($chiffres as [$libelle, $valeur]): ?>
       <div class="accueil-chiffre">
         <span class="accueil-nombre" data-accueil-count="<?= (int)$valeur ?>"><?= (int)$valeur ?></span>
@@ -214,7 +214,7 @@ require __DIR__ . '/../includes/header.php';
 
   <!-- ===================== Domaines ===================== -->
   <?php if ($domaines): ?>
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines" data-forme="anneau">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines" data-scene="matching">
     <div class="accueil-section-entete">
       <h2 id="accueil-domaines">Explore par domaine</h2>
       <p>Les domaines qui recrutent en ce moment.</p>
@@ -232,7 +232,7 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
 
   <!-- ===================== Dernières offres ===================== -->
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres" data-forme="anneau">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres" data-scene="matching">
     <div class="accueil-section-entete accueil-section-entete-ligne">
       <div>
         <h2 id="accueil-offres">Dernières offres</h2>
@@ -263,7 +263,7 @@ require __DIR__ . '/../includes/header.php';
   </section>
 
   <!-- ===================== Comment ça marche ===================== -->
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes" data-forme="vague">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes" data-scene="logo-final">
     <div class="accueil-section-entete">
       <h2 id="accueil-etapes">Comment ça marche</h2>
       <p>Trois étapes, de l'inscription à la candidature.</p>
@@ -295,7 +295,7 @@ require __DIR__ . '/../includes/header.php';
   </section>
 
   <!-- ===================== Appel à l'action ===================== -->
-  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre" data-forme="vague">
+  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre" data-scene="logo-final">
     <h2 id="accueil-final-titre">Prêt à trouver ton stage ?</h2>
     <p>Inscris-toi, complète ton profil et découvre les offres qui te correspondent.</p>
     <div class="accueil-actions accueil-actions-centre">
