@@ -1,5 +1,7 @@
 <?php
 require __DIR__ . '/../../includes/bootstrap.php';
+require_once __DIR__ . '/../../includes/etu_graphiques.php';
+require_once __DIR__ . '/../../includes/stats_plateforme.php';
 
 $admin = requireRole('admin');
 $pdo = getPdo();
@@ -22,6 +24,11 @@ $logsRecents = $pdo->query(
      ORDER BY j.id DESC
      LIMIT 8'
 )->fetchAll();
+
+// Graphiques (M5, T69) : mêmes fonctions que admin/statistiques.php
+$parMois = statCandidaturesParMois($pdo);
+$topDomaines = array_slice(statOffresParDomaine($pdo), 0, 8);
+$placement = statPlacement($pdo);
 
 $pageTitle = 'Tableau de bord Admin';
 require __DIR__ . '/../../includes/header.php';
@@ -67,6 +74,47 @@ require __DIR__ . '/../../includes/header.php';
         <div class="text-muted small">Activité stages</div>
         <div class="fs-2 fw-bold"><?= $stats['offres_publiees'] ?></div>
         <div class="small text-muted">offres publiées · <?= $stats['stages_total'] ?> stages</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Graphiques en SVG / HTML générés par PHP (aucun JavaScript) -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h2 class="h5 mb-0">Activité de la plateforme</h2>
+  <a class="small" href="<?= e(BASE_URL) ?>/admin/statistiques.php">Voir toutes les statistiques</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <h3 class="h6 card-title">Candidatures par mois (12 derniers mois)</h3>
+        <?php if (array_sum($parMois['valeurs']) === 0): ?>
+          <p class="text-muted mb-0">Aucune candidature sur les 12 derniers mois.</p>
+        <?php else: ?>
+          <?= etuSvgAires($parMois['etiquettes'], $parMois['valeurs'], 'candidature(s)', 'mois') ?>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8 col-xl-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <h3 class="h6 card-title">Offres publiées par domaine (top 8)</h3>
+        <?php if (!$topDomaines): ?>
+          <p class="text-muted mb-0">Aucune offre publiée.</p>
+        <?php else: ?>
+          <?= etuHtmlClassement(array_column($topDomaines, 'libelle'), array_column($topDomaines, 'n'), 'offre') ?>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-xl-2">
+    <div class="card h-100">
+      <div class="card-body d-flex flex-column align-items-center text-center">
+        <h3 class="h6 card-title">Taux de placement</h3>
+        <?= etuSvgAnneau($placement['taux']) ?>
+        <div class="small text-muted mt-2"><?= $placement['places'] ?> étudiant<?= $placement['places'] > 1 ? 's' : '' ?> placé<?= $placement['places'] > 1 ? 's' : '' ?> sur <?= $placement['total'] ?></div>
       </div>
     </div>
   </div>
