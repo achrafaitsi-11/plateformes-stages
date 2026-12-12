@@ -2554,9 +2554,9 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
   display: block; width: 100%; height: 100%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s var(--ease);
+  transition: opacity .4s var(--ease);   /* simple apparition : l'atténuation passe par un uniform (accueil-3d.js) */
 }
-.theme-etu .accueil-3d.accueil-3d-pret { opacity: .9; }
+.theme-etu .accueil-3d.accueil-3d-pret { opacity: 1; }
 .accueil-sans-3d .theme-etu .accueil-3d { display: none; }
 
 /* Tout le contenu passe au-dessus du canvas (même z-index pour garder l'ordre du document) */
@@ -2696,4 +2696,80 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
     border: 0 !important;
     box-shadow: none !important;
   }
+}
+
+/* ---- 33 bis. Scènes 3D v2 : espaces réservés à la 3D, légendes, contenu lisible au-dessus des points ----
+   Les scènes ne prennent leur hauteur que si la 3D tourne vraiment (html.accueil-3d-actif, posé par accueil-3d.js) :
+   sans JavaScript, sans WebGL, en cas d'erreur ou avec « réduire les animations », elles restent repliées
+   et la légende s'affiche comme une petite section (jamais de trou vide). */
+.theme-etu .accueil-scene { position: relative; display: grid; padding: 1.5rem 0; pointer-events: auto; }
+.theme-etu .accueil-scene-legende { max-width: 40rem; margin: 0 auto; text-align: center; }
+.theme-etu .accueil-scene-legende h2 {
+  margin: 0 0 .5rem; font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 800; letter-spacing: -.02em;
+  color: var(--ink); text-shadow: 0 2px 18px rgba(5, 10, 18, .6);
+}
+.theme-etu .accueil-scene-legende p { margin: 0; font-size: 1.1rem; color: var(--glacier-deep); text-shadow: 0 1px 12px rgba(5, 10, 18, .6); }
+.theme-etu .accueil-scene-etapes, .theme-etu .accueil-scene-villes {
+  list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center;
+}
+.theme-etu .accueil-scene-etapes { counter-reset: etape-scene; }
+.theme-etu .accueil-scene-etapes li, .theme-etu .accueil-scene-villes li {
+  padding: .3rem .8rem; border-radius: 99px; font-weight: 650; font-size: .92rem; color: var(--ink);
+  background: rgba(var(--surf-rgb), .88); border: 1px solid var(--glass-border);
+}
+.theme-etu .accueil-scene-etapes li::before {
+  counter-increment: etape-scene; content: counter(etape-scene) " · "; color: var(--accent); font-weight: 800;
+}
+.theme-etu .accueil-scene-villes li { font-size: .82rem; font-weight: 600; }
+
+/* 3D active : chaque scène occupe l'écran (le gap flex de .accueil s'ajoute, d'où la petite déduction) */
+.accueil-3d-actif .theme-etu .accueil-scene { min-height: calc(110vh - 4rem); align-items: center; }
+.accueil-3d-actif .theme-etu .accueil-scene-legende { max-width: min(420px, 40vw); margin: 0; text-align: left; }
+.accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-etapes,
+.accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-villes { justify-content: flex-start; }
+/* La légende va du côté opposé à la 3D (data-cote = côté de la 3D) */
+.accueil-3d-actif .theme-etu .accueil-scene[data-cote="gauche"] .accueil-scene-legende { justify-self: end; }
+.accueil-3d-actif .theme-etu .accueil-scene[data-cote="droite"] .accueil-scene-legende { justify-self: start; }
+.accueil-3d-actif .theme-etu .accueil-scene[data-cote="centre"] .accueil-scene-legende {
+  justify-self: center; align-self: end; margin-bottom: 10vh; text-align: center; max-width: min(520px, 80vw);
+}
+@media (max-width: 991.98px) {
+  /* Tablette et mobile : 3D centrée, légende pleine largeur en bas de la scène */
+  .accueil-3d-actif .theme-etu .accueil-scene .accueil-scene-legende,
+  .accueil-3d-actif .theme-etu .accueil-scene[data-cote] .accueil-scene-legende {
+    justify-self: stretch; align-self: end; max-width: none; margin: 0 0 4vh; text-align: center;
+  }
+  .accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-etapes,
+  .accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-villes { justify-content: center; }
+}
+@media (max-width: 767.98px) {
+  .accueil-3d-actif .theme-etu .accueil-scene { min-height: calc(90vh - 3rem); }
+}
+
+/* Contenu au-dessus des points : fonds quasi opaques (alpha ≥ 0,88, couleur de surface du thème actif),
+   flou d'arrière-plan retiré (inutile sur un fond opaque, et plus léger pour le GPU). */
+.theme-etu.nx-accueil .accueil-offre,
+.theme-etu.nx-accueil .accueil-etape,
+.theme-etu.nx-accueil .accueil-chip,
+.theme-etu.nx-accueil .accueil-chiffre,
+.theme-etu.nx-accueil .accueil-profil,
+.theme-etu.nx-accueil .accueil-apercu,
+.theme-etu.nx-accueil .accueil-badge,
+.theme-etu.nx-accueil .accueil-entreprises {
+  background-color: rgba(var(--surf-rgb), .9);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.theme-etu.nx-accueil .accueil-offre:hover, .theme-etu.nx-accueil .accueil-offre:focus-within,
+.theme-etu.nx-accueil .accueil-chip:hover, .theme-etu.nx-accueil .accueil-chip:focus-visible { background-color: rgba(var(--surf-hi-rgb), .95); }
+.theme-etu.nx-accueil .accueil-final {
+  background:
+    radial-gradient(600px circle at 20% 0%, rgba(var(--accent-rgb), .18), transparent 60%),
+    rgba(var(--surf-rgb), .9);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.theme-etu.nx-accueil .accueil-section-entete h2,
+.theme-etu.nx-accueil .accueil-titre { text-shadow: 0 2px 18px rgba(5, 10, 18, .55); }
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil-3d-actif .theme-etu .accueil-scene { min-height: 0; }
 }

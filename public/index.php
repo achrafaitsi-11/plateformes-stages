@@ -100,7 +100,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="accueil">
 
   <!-- ===================== Hero ===================== -->
-  <section class="accueil-hero" aria-labelledby="accueil-titre" data-scene="logo">
+  <section class="accueil-hero" aria-labelledby="accueil-titre" data-dim="0.35">
     <div class="accueil-hero-texte">
       <p class="accueil-marque">
         <span class="accueil-slogan">Your next opportunity starts here.</span>
@@ -168,9 +168,17 @@ require __DIR__ . '/../includes/header.php';
     </div>
   </section>
 
+  <!-- ===================== Scène 3D : logo (accueil-3d.js) ===================== -->
+  <section class="accueil-scene" data-scene="logo" data-cote="centre" aria-labelledby="scene-logo">
+    <div class="accueil-scene-legende">
+      <h2 id="scene-logo">NEXORA</h2>
+      <p>Your next opportunity starts here.</p>
+    </div>
+  </section>
+
   <!-- ===================== Qui êtes-vous ? (visiteurs) ===================== -->
   <?php if (!$user): ?>
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils" data-scene="decollage">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils" data-dim="0.2">
     <div class="accueil-section-entete">
       <h2 id="accueil-profils">Qui êtes-vous ?</h2>
       <p>Choisis ton profil : chaque compte a son propre formulaire d'inscription.</p>
@@ -203,7 +211,7 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
 
   <!-- ===================== Chiffres clés ===================== -->
-  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés" data-scene="decollage">
+  <section class="accueil-chiffres accueil-revele" aria-label="Chiffres clés" data-dim="0.2">
     <?php foreach ($chiffres as [$libelle, $valeur]): ?>
       <div class="accueil-chiffre">
         <span class="accueil-nombre" data-accueil-count="<?= (int)$valeur ?>"><?= (int)$valeur ?></span>
@@ -212,9 +220,21 @@ require __DIR__ . '/../includes/header.php';
     <?php endforeach; ?>
   </section>
 
+  <!-- ===================== Scène 3D : parcours ===================== -->
+  <section class="accueil-scene" data-scene="parcours" data-cote="gauche" aria-labelledby="scene-parcours">
+    <div class="accueil-scene-legende">
+      <h2 id="scene-parcours">Ton parcours</h2>
+      <ol class="accueil-scene-etapes">
+        <li>Profil</li>
+        <li>Matching</li>
+        <li>Stage</li>
+      </ol>
+    </div>
+  </section>
+
   <!-- ===================== Domaines ===================== -->
   <?php if ($domaines): ?>
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines" data-scene="matching">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-domaines" data-dim="0.2">
     <div class="accueil-section-entete">
       <h2 id="accueil-domaines">Explore par domaine</h2>
       <p>Les domaines qui recrutent en ce moment.</p>
@@ -231,8 +251,16 @@ require __DIR__ . '/../includes/header.php';
   </section>
   <?php endif; ?>
 
+  <!-- ===================== Scène 3D : matching ===================== -->
+  <section class="accueil-scene" data-scene="matching" data-cote="droite" aria-labelledby="scene-matching">
+    <div class="accueil-scene-legende">
+      <h2 id="scene-matching">Un score de compatibilité</h2>
+      <p>93 % : on te montre pourquoi une offre te correspond.</p>
+    </div>
+  </section>
+
   <!-- ===================== Dernières offres ===================== -->
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres" data-scene="matching">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-offres" data-dim="0.2">
     <div class="accueil-section-entete accueil-section-entete-ligne">
       <div>
         <h2 id="accueil-offres">Dernières offres</h2>
@@ -262,8 +290,19 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
   </section>
 
+  <!-- ===================== Scène 3D : Maroc ===================== -->
+  <section class="accueil-scene" data-scene="maroc" data-cote="gauche" aria-labelledby="scene-maroc">
+    <div class="accueil-scene-legende">
+      <h2 id="scene-maroc">Des stages partout au Maroc</h2>
+      <ul class="accueil-scene-villes">
+        <li>Tanger</li><li>Tétouan</li><li>Rabat</li><li>Casablanca</li><li>El Jadida</li>
+        <li>Meknès</li><li>Fès</li><li>Marrakech</li><li>Agadir</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- ===================== Comment ça marche ===================== -->
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes" data-scene="logo-final">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-etapes" data-dim="0.2">
     <div class="accueil-section-entete">
       <h2 id="accueil-etapes">Comment ça marche</h2>
       <p>Trois étapes, de l'inscription à la candidature.</p>
@@ -295,7 +334,7 @@ require __DIR__ . '/../includes/header.php';
   </section>
 
   <!-- ===================== Appel à l'action ===================== -->
-  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre" data-scene="logo-final">
+  <section class="accueil-final accueil-revele" aria-labelledby="accueil-final-titre" data-dim="0.2">
     <h2 id="accueil-final-titre">Prêt à trouver ton stage ?</h2>
     <p>Inscris-toi, complète ton profil et découvre les offres qui te correspondent.</p>
     <div class="accueil-actions accueil-actions-centre">
