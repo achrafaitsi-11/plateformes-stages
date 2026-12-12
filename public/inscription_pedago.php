@@ -123,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $pdo->prepare("INSERT INTO users (email, password_hash, role, statut, token_verification) VALUES (?, ?, 'pedago', 'non_verifie', ?)")
-                ->execute([$v['email'], password_hash($password, PASSWORD_DEFAULT), $token]);
+                ->execute([$v['email'], hacherMotDePasse($password), $token]);
             $userId = (int)$pdo->lastInsertId();
 
             $pdo->prepare(
