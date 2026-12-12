@@ -155,6 +155,9 @@ require __DIR__ . '/../../includes/header.php';
       <p class="text-muted mb-2"><?= e(trim(($offre['secteur'] ?? '') . ($offre['ent_ville'] ? ' · ' . $offre['ent_ville'] : ''), ' ·')) ?></p>
       <?php if ($offre['ent_description']): ?><p class="small texte-prewrap"><?= e($offre['ent_description']) ?></p><?php endif; ?>
       <?php if ($siteWeb): ?><a class="small" target="_blank" rel="noopener noreferrer" href="<?= e($siteWeb) ?>">Site web</a><?php endif; ?>
+      <div class="mt-3">
+        <a class="btn btn-outline-danger btn-sm" href="<?= e(BASE_URL) ?>/signaler_entreprise.php?entreprise=<?= (int)$offre['ent_id'] ?>&amp;offre=<?= (int)$offre['id'] ?>">Signaler cette entreprise</a>
+      </div>
     </div>
 
     <?php if ($similaires): ?>
