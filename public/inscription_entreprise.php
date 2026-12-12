@@ -211,7 +211,7 @@ require __DIR__ . '/../includes/header.php';
         <strong><?= e($v['email']) ?></strong>. Votre compte sera ensuite soumis à la validation de l'administration.
       </div>
       <p>
-        <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/login.php">Aller à la connexion</a>
+        <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/login.php?profil=entreprise">Aller à la connexion</a>
         <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/verifier_email.php">Renvoyer le lien</a>
       </p>
     <?php else: ?>
