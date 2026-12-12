@@ -64,7 +64,7 @@ $stmt = $pdo->prepare(
             e.nom AS etu_nom, e.prenom AS etu_prenom, e.telephone AS etu_tel,
             u.email AS etu_email,
             f.code AS filiere_code,
-            rp.nom AS pedago_nom, rp.prenom AS pedago_prenom
+            rp.nom AS pedago_nom, rp.prenom AS pedago_prenom, rp.user_id AS pedago_user_id
      FROM stages s
      JOIN offres o ON o.id = s.offre_id
      JOIN etudiants e ON e.id = s.etudiant_id
@@ -155,6 +155,9 @@ require __DIR__ . '/../../includes/header.php';
               <div>
                 <strong>Encadrant pédagogique :</strong>
                 <?= $s['pedago_nom'] ? e($s['pedago_prenom'] . ' ' . $s['pedago_nom']) : '<span class="text-muted">Non assigné</span>' ?>
+                <?php if (!empty($s['pedago_user_id'])): ?>
+                  <br><a class="small" href="<?= e(BASE_URL) ?>/conversation.php?s=<?= (int)$s['id'] ?>&amp;avec=<?= (int)$s['pedago_user_id'] ?>">Écrire à l'encadrant</a>
+                <?php endif; ?>
               </div>
             </div>
 

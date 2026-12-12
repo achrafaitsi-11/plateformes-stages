@@ -1,26 +1,52 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-$user = requireRole(['etudiant', 'entreprise']);
+$user = requireRole(['etudiant', 'entreprise', 'pedago']);
 $uid = (int)$user['id'];
 
-$id = filter_input(INPUT_GET, 'c', FILTER_VALIDATE_INT);
-$conv = $id ? candidatureConversation($id) : null;
-$conv = exigerTrouve($conv, 'Conversation introuvable.');
-autoriser(interlocuteur($conv, $uid) !== null);
+// Deux sortes de fils : ?c=ID (candidature, étudiant ↔ entreprise) ou ?s=ID&avec=USER (stage, avec le resp. péda).
+$stageId = filter_input(INPUT_GET, 's', FILTER_VALIDATE_INT);
+if ($stageId) {
+    $st = exigerTrouve(stageConversation($stageId), 'Conversation introuvable.');
+    $possibles = interlocuteursStage($st, $user);
+    $avec = (int)filter_input(INPUT_GET, 'avec', FILTER_VALIDATE_INT);
+    autoriser(isset($possibles[$avec]));
+    $ici = '/conversation.php?s=' . (int)$st['id'] . '&avec=' . $avec;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-    if (envoyerMessage($conv, $uid, (string)($_POST['contenu'] ?? ''))) {
-        flash('success', 'Message envoyé.');
-    } else {
-        flash('danger', 'Message vide ou trop long (' . MESSAGE_MAX_CARACTERES . ' caractères maximum).');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        if (envoyerMessageStage($st, $uid, $avec, (string)($_POST['contenu'] ?? ''))) {
+            flash('success', 'Message envoyé.');
+        } else {
+            flash('danger', 'Message vide ou trop long (' . MESSAGE_MAX_CARACTERES . ' caractères maximum).');
+        }
+        redirect($ici);
     }
-    redirect('/conversation.php?c=' . (int)$conv['id']);
-}
+    marquerMessagesStageLus((int)$st['id'], $uid, $avec);
+    $messages = listerMessagesStage((int)$st['id'], $uid, $avec);
+    $autre = nomInterlocuteur($avec);
+    $titreFil = 'Stage : ' . ($st['sujet'] ?: $st['offre_titre']);
+} else {
+    autoriser($user['role'] !== 'pedago');   // le resp. péda n'a pas accès aux échanges de candidature
+    $id = filter_input(INPUT_GET, 'c', FILTER_VALIDATE_INT);
+    $conv = $id ? candidatureConversation($id) : null;
+    $conv = exigerTrouve($conv, 'Conversation introuvable.');
+    autoriser(interlocuteur($conv, $uid) !== null);
 
-marquerMessagesLus((int)$conv['id'], $uid);
-$messages = listerMessages((int)$conv['id']);
-$autre = $user['role'] === 'etudiant' ? $conv['raison_sociale'] : $conv['prenom'] . ' ' . $conv['nom'];
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        if (envoyerMessage($conv, $uid, (string)($_POST['contenu'] ?? ''))) {
+            flash('success', 'Message envoyé.');
+        } else {
+            flash('danger', 'Message vide ou trop long (' . MESSAGE_MAX_CARACTERES . ' caractères maximum).');
+        }
+        redirect('/conversation.php?c=' . (int)$conv['id']);
+    }
+
+    marquerMessagesLus((int)$conv['id'], $uid);
+    $messages = listerMessages((int)$conv['id']);
+    $autre = $user['role'] === 'etudiant' ? $conv['raison_sociale'] : $conv['prenom'] . ' ' . $conv['nom'];
+    $titreFil = $conv['offre_titre'];
+}
 
 $pageTitle = 'Conversation';
 require __DIR__ . '/../includes/header.php';
@@ -32,7 +58,7 @@ require __DIR__ . '/../includes/header.php';
     <header class="etu-chat-tete">
       <a class="etu-rond-mini" href="<?= e(BASE_URL) ?>/messages.php" title="Retour aux messages" aria-label="Retour aux messages">&lsaquo;</a>
       <span class="etu-avatar-mini etu-avatar-grand"><?= e($ini) ?></span>
-      <div class="etu-chat-titre"><strong><?= e($autre) ?></strong><span><?= e($conv['offre_titre']) ?></span></div>
+      <div class="etu-chat-titre"><strong><?= e($autre) ?></strong><span><?= e($titreFil) ?></span></div>
     </header>
 
     <div class="etu-chat-fil" id="etu-fil">
@@ -67,7 +93,7 @@ require __DIR__ . '/../includes/header.php';
   </section>
 <?php else: ?>
 <p><a href="<?= e(BASE_URL) ?>/messages.php">&larr; Mes messages</a></p>
-<h1 class="h4 mb-0"><?= e($conv['offre_titre']) ?></h1>
+<h1 class="h4 mb-0"><?= e($titreFil) ?></h1>
 <p class="text-muted">Avec <?= e($autre) ?></p>
 
 <div class="border rounded p-3 mb-3 bg-light">
