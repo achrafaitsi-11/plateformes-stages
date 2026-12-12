@@ -100,3 +100,28 @@ INSERT INTO historique_candidature (id, candidature_id, ancien_statut, nouveau_s
   (4, 4, 'envoyee', 'acceptee', 5),
   (5, 5, 'envoyee', 'retiree', 3)
 ON DUPLICATE KEY UPDATE nouveau_statut = VALUES(nouveau_statut);
+
+-- Domaines email autorisés (étudiants, responsables pédagogiques) et liste noire entreprises (T04)
+INSERT IGNORE INTO domaines_autorises (domaine, type) VALUES
+  ('etu.ucd.ac.ma', 'etudiant'),
+  ('ucd.ac.ma', 'etudiant'),
+  ('ucd.ac.ma', 'pedago'),
+  ('ensaj.ucd.ac.ma', 'pedago'),
+  ('gmail.com', 'blacklist_entreprise'),
+  ('yahoo.com', 'blacklist_entreprise'),
+  ('yahoo.fr', 'blacklist_entreprise'),
+  ('hotmail.com', 'blacklist_entreprise'),
+  ('hotmail.fr', 'blacklist_entreprise'),
+  ('outlook.com', 'blacklist_entreprise'),
+  ('outlook.fr', 'blacklist_entreprise'),
+  ('live.com', 'blacklist_entreprise'),
+  ('live.fr', 'blacklist_entreprise'),
+  ('msn.com', 'blacklist_entreprise'),
+  ('icloud.com', 'blacklist_entreprise'),
+  ('me.com', 'blacklist_entreprise'),
+  ('proton.me', 'blacklist_entreprise'),
+  ('protonmail.com', 'blacklist_entreprise'),
+  ('gmx.com', 'blacklist_entreprise'),
+  ('aol.com', 'blacklist_entreprise'),
+  ('yandex.com', 'blacklist_entreprise'),
+  ('mail.com', 'blacklist_entreprise');

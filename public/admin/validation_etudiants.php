@@ -6,8 +6,90 @@ $pdo = getPdo();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $userId = postEntier('user_id');
     $action = postTexte('action', 20);
+
+    if ($action === 'importer_csv') {
+        if (empty($_FILES['csv_etudiants']['tmp_name']) || $_FILES['csv_etudiants']['error'] !== UPLOAD_ERR_OK) {
+            flash('danger', 'Veuillez sélectionner un fichier CSV valide.');
+            redirect('/admin/validation_etudiants.php');
+        }
+        $taille = (int)($_FILES['csv_etudiants']['size'] ?? 0);
+        if ($taille <= 0 || $taille > 2 * 1024 * 1024) {
+            flash('danger', 'Le fichier CSV doit faire moins de 2 Mo.');
+            redirect('/admin/validation_etudiants.php');
+        }
+        $contenu = file_get_contents($_FILES['csv_etudiants']['tmp_name']);
+        if ($contenu === false) {
+            flash('danger', 'Impossible de lire le fichier CSV.');
+            redirect('/admin/validation_etudiants.php');
+        }
+        $contenu = preg_replace('/^\xEF\xBB\xBF/', '', $contenu); // supprime BOM UTF-8 éventuel
+        $lignes = preg_split('/\r\n|\r|\n/', trim($contenu));
+        $sep = (substr_count($lignes[0] ?? '', ';') > substr_count($lignes[0] ?? '', ',')) ? ';' : ',';
+
+        $importes = 0;
+        $ignores = 0;
+        $annee = date('n') >= 9 ? (date('Y') . '-' . (date('Y') + 1)) : ((date('Y') - 1) . '-' . date('Y'));
+        $etabDefaut = $pdo->query('SELECT id FROM etablissements ORDER BY id LIMIT 1')->fetchColumn() ?: null;
+
+        $stCheckEmail = $pdo->prepare('SELECT 1 FROM users WHERE email = ?');
+        $stCheckCne = $pdo->prepare('SELECT 1 FROM etudiants WHERE cne = ?');
+        $stInsUser = $pdo->prepare("INSERT INTO users (email, password_hash, role, statut, email_verifie_at) VALUES (?, ?, 'etudiant', 'actif', NOW())");
+        $stInsEtu = $pdo->prepare(
+            'INSERT INTO etudiants (user_id, nom, prenom, cne, telephone, etablissement_id, niveau, annee_universitaire)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        foreach ($lignes as $idx => $ligne) {
+            if (trim($ligne) === '') {
+                continue;
+            }
+            $cols = str_getcsv($ligne, $sep);
+            if (count($cols) < 4) {
+                $ignores++;
+                continue;
+            }
+            $nom = mb_substr(trim((string)$cols[0]), 0, 80);
+            $prenom = mb_substr(trim((string)$cols[1]), 0, 80);
+            $cne = strtoupper(mb_substr(trim((string)$cols[2]), 0, 20));
+            $email = mb_strtolower(mb_substr(trim((string)$cols[3]), 0, 150));
+            $tel = isset($cols[4]) ? mb_substr(trim((string)$cols[4]), 0, 20) : null;
+            $niveau = isset($cols[5]) && trim((string)$cols[5]) !== '' ? mb_substr(trim((string)$cols[5]), 0, 30) : '2eme annee';
+
+            if ($idx === 0 && (mb_strtolower($nom) === 'nom' || mb_strtolower($cne) === 'cne' || mb_strtolower($email) === 'email')) {
+                continue;
+            }
+            if (!nomPropreValide($nom) || !nomPropreValide($prenom) || !cneValide($cne) || !emailValide($email)) {
+                $ignores++;
+                continue;
+            }
+            $stCheckEmail->execute([$email]);
+            $stCheckCne->execute([$cne]);
+            if ($stCheckEmail->fetchColumn() !== false || $stCheckCne->fetchColumn() !== false) {
+                $ignores++;
+                continue;
+            }
+
+            try {
+                $pdo->beginTransaction();
+                $stInsUser->execute([$email, password_hash('Demo1234!', PASSWORD_DEFAULT)]);
+                $newUid = (int)$pdo->lastInsertId();
+                $stInsEtu->execute([$newUid, $nom, $prenom, $cne, $tel !== '' ? $tel : null, $etabDefaut, $niveau, $annee]);
+                $pdo->commit();
+                $importes++;
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $ignores++;
+            }
+        }
+        journaliser('import_csv_etudiants', "importes=$importes,ignores=$ignores");
+        flash($importes > 0 ? 'success' : 'warning', "Import CSV terminé : $importes étudiant(s) importé(s), $ignores ligne(s) ignorée(s). Mot de passe initial : Demo1234!");
+        redirect('/admin/validation_etudiants.php?statut=actif');
+    }
+
+    $userId = postEntier('user_id');
     $motif = postTexte('motif', 300);
 
     if ($userId !== null && in_array($action, ['valider', 'rejeter'], true)) {
@@ -83,6 +165,25 @@ require __DIR__ . '/../../includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Validation des étudiants</h1>
   <a class="btn btn-outline-secondary btn-sm" href="<?= e(BASE_URL) ?>/admin/index.php">Retour au tableau de bord</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Importer des étudiants (CSV)</div>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="importer_csv">
+      <div class="col-md-8">
+        <label class="form-label small" for="csv_etudiants">
+          Colonnes attendues : <code>nom,prenom,cne,email[,telephone,niveau]</code> (séparateur <code>,</code> ou <code>;</code>, UTF-8, max 2 Mo)
+        </label>
+        <input class="form-control form-control-sm" type="file" id="csv_etudiants" name="csv_etudiants" accept=".csv,text/csv" required>
+      </div>
+      <div class="col-md-4">
+        <button class="btn btn-outline-primary btn-sm w-100" type="submit">Importer le CSV</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <form class="row g-2 mb-4" method="get">
