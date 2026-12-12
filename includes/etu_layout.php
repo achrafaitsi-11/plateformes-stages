@@ -134,6 +134,10 @@ $etuNbSignalements = $etuRole === 'admin'
 
     <span class="etu-separateur" aria-hidden="true"></span>
 
+    <a class="etu-lien" href="<?= e(BASE_URL) ?>/supprimer_compte.php" title="Supprimer mon compte">
+      <span class="etu-libelle text-danger">Supprimer mon compte</span>
+    </a>
+
     <form method="post" action="<?= e(BASE_URL) ?>/logout.php">
       <?= csrf_field() ?>
       <button class="etu-lien etu-deconnexion" type="submit" title="Déconnexion">

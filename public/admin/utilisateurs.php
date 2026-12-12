@@ -9,9 +9,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $userId = postEntier('user_id');
     $action = postTexte('action', 20);
 
-    if ($userId !== null && in_array($action, ['activer', 'suspendre', 'debloquer'], true)) {
-        if ($userId === (int)$admin['id'] && $action === 'suspendre') {
-            flash('danger', 'Vous ne pouvez pas suspendre votre propre compte administrateur.');
+    if ($userId !== null && in_array($action, ['activer', 'suspendre', 'debloquer', 'bannir', 'supprimer', 'reset_mdp'], true)) {
+        if ($userId === (int)$admin['id'] && in_array($action, ['suspendre', 'bannir', 'supprimer'], true)) {
+            flash('danger', 'Vous ne pouvez pas suspendre, bannir ou supprimer votre propre compte administrateur.');
         } else {
             $stmt = $pdo->prepare('SELECT id, email, role FROM users WHERE id = ?');
             $stmt->execute([$userId]);
@@ -33,6 +33,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     journaliser('utilisateur_suspendu', 'user_id=' . $userId);
                     flash('warning', 'Compte ' . $u['email'] . ' suspendu.');
+                } elseif ($action === 'bannir') {
+                    $pdo->prepare("UPDATE users SET statut = 'rejete' WHERE id = ?")->execute([$userId]);
+                    if ($u['role'] === 'entreprise') {
+                        $pdo->prepare("UPDATE entreprises SET statut_validation = 'rejetee', motif_rejet = 'Compte banni par l\'administration.' WHERE user_id = ?")
+                            ->execute([$userId]);
+                    }
+                    notify($userId, 'compte_banni', 'Votre compte a été banni par l\'administration.', '/index.php');
+                    envoyerMail($u['email'], 'Compte banni', "Bonjour,\n\nVotre compte sur la plateforme NEXORA a été banni par l'administration.");
+                    journaliser('utilisateur_banni', 'user_id=' . $userId);
+                    flash('danger', 'Compte ' . $u['email'] . ' banni.');
+                } elseif ($action === 'supprimer') {
+                    if (compteAStage($userId)) {
+                        flash('danger', 'Le compte ' . $u['email'] . ' est lié à un stage et ne peut pas être supprimé. Utilisez « Bannir » à la place.');
+                    } else {
+                        try {
+                            $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
+                            journaliser('utilisateur_supprime', 'user_id=' . $userId . ',email=' . $u['email']);
+                            flash('warning', 'Compte ' . $u['email'] . ' supprimé définitivement.');
+                        } catch (PDOException $ex) {
+                            flash('danger', 'Le compte ' . $u['email'] . ' n\'a pas pu être supprimé (données liées). Utilisez « Bannir » à la place.');
+                        }
+                    }
+                } elseif ($action === 'reset_mdp') {
+                    $jeton = creerJetonReset($userId);
+                    $lien = appUrl('/reset_password.php?token=' . $jeton);
+                    envoyerMail(
+                        $u['email'],
+                        'Réinitialisation de votre mot de passe',
+                        "Bonjour,\n\nUn administrateur a demandé la réinitialisation de votre mot de passe.\nLien valable 30 minutes :\n$lien",
+                        $lien
+                    );
+                    journaliser('admin_reset_mdp', 'user_id=' . $userId);
+                    flash('info', 'Lien de réinitialisation généré pour ' . $u['email'] . ' : ' . $lien);
                 } elseif ($action === 'debloquer') {
                     $pdo->prepare('UPDATE users SET tentatives_echec = 0, bloque_jusqua = NULL WHERE id = ?')->execute([$userId]);
                     journaliser('utilisateur_debloque', 'user_id=' . $userId);
@@ -170,7 +203,29 @@ require __DIR__ . '/../../includes/header.php';
                   <?= csrf_field() ?>
                   <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
                   <input type="hidden" name="action" value="suspendre">
-                  <button class="btn btn-outline-danger btn-sm" type="submit">Suspendre</button>
+                  <button class="btn btn-outline-warning btn-sm" type="submit">Suspendre</button>
+                </form>
+              <?php endif; ?>
+              <?php if ($u['statut'] !== 'rejete' && (int)$u['id'] !== (int)$admin['id']): ?>
+                <form method="post" class="d-inline" data-confirm="Bannir ce compte ?">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+                  <input type="hidden" name="action" value="bannir">
+                  <button class="btn btn-outline-danger btn-sm" type="submit">Bannir</button>
+                </form>
+              <?php endif; ?>
+              <form method="post" class="d-inline" data-confirm="Générer un lien de réinitialisation de mot de passe pour cet utilisateur ?">
+                <?= csrf_field() ?>
+                <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+                <input type="hidden" name="action" value="reset_mdp">
+                <button class="btn btn-outline-info btn-sm" type="submit">Réinit. MDP</button>
+              </form>
+              <?php if ((int)$u['id'] !== (int)$admin['id']): ?>
+                <form method="post" class="d-inline" data-confirm="Supprimer définitivement ce compte et ses données ?">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+                  <input type="hidden" name="action" value="supprimer">
+                  <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
                 </form>
               <?php endif; ?>
               <?php if ((int)$u['est_bloque'] === 1): ?>
@@ -189,4 +244,7 @@ require __DIR__ . '/../../includes/header.php';
   </table>
 </div>
 <?php afficherPagination($p); ?>
-<?php require __DIR__ . '/../../includes/footer.php'; ?>
+<?php
+$scriptsPage = [asset('js/confirm.js')];
+require __DIR__ . '/../../includes/footer.php';
+?>
