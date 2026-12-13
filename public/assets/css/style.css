@@ -2554,9 +2554,9 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
   display: block; width: 100%; height: 100%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s var(--ease);
+  transition: opacity .4s var(--ease);   /* simple apparition : l'atténuation passe par un uniform (accueil-3d.js) */
 }
-.theme-etu .accueil-3d.accueil-3d-pret { opacity: .9; }
+.theme-etu .accueil-3d.accueil-3d-pret { opacity: 1; }
 .accueil-sans-3d .theme-etu .accueil-3d { display: none; }
 
 /* Tout le contenu passe au-dessus du canvas (même z-index pour garder l'ordre du document) */
@@ -2698,47 +2698,81 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
   }
 }
 
-/* ============================================================================
- * 35. TABLEAU DE BORD ÉTUDIANT : offres recommandées (T68, M5)
- *     La section est sous le premier écran : la page peut défiler (la section 20 l'interdisait),
- *     et les panneaux du haut gardent exactement leur hauteur d'avant.
- * ========================================================================== */
-@media (min-width: 1200px) and (min-height: 640px) {
-  .theme-etu:has(.etu-reco) { height: auto; min-height: 100vh; overflow: visible; }
-  .theme-etu:has(.etu-reco) footer { display: block; }
-  /* 98px = barre du haut (48 + 14 de marge) + marges du contenu (16 + 20) */
-  .theme-etu:has(.etu-reco) .etu-dash { flex: none; height: calc(100vh - 98px); height: calc(100dvh - 98px); }
+/* ---- 33 bis. Scènes 3D v2 : espaces réservés à la 3D, légendes, contenu lisible au-dessus des points ----
+   Les scènes ne prennent leur hauteur que si la 3D tourne vraiment (html.accueil-3d-actif, posé par accueil-3d.js) :
+   sans JavaScript, sans WebGL, en cas d'erreur ou avec « réduire les animations », elles restent repliées
+   et la légende s'affiche comme une petite section (jamais de trou vide). */
+.theme-etu .accueil-scene { position: relative; display: grid; padding: 1.5rem 0; pointer-events: auto; }
+.theme-etu .accueil-scene-legende { max-width: 40rem; margin: 0 auto; text-align: center; }
+.theme-etu .accueil-scene-legende h2 {
+  margin: 0 0 .5rem; font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 800; letter-spacing: -.02em;
+  color: var(--ink); text-shadow: 0 2px 18px rgba(5, 10, 18, .6);
 }
-.theme-etu .etu-reco { margin-top: 16px; }
-.theme-etu .etu-reco-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.theme-etu .etu-reco-carte {
-  display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: 14px 16px;
-  border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .10);
-  transition: border-color .35s var(--ease), background-color .35s var(--ease);
+.theme-etu .accueil-scene-legende p { margin: 0; font-size: 1.1rem; color: var(--glacier-deep); text-shadow: 0 1px 12px rgba(5, 10, 18, .6); }
+.theme-etu .accueil-scene-etapes, .theme-etu .accueil-scene-villes {
+  list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center;
 }
-.theme-etu .etu-reco-carte:hover { background: rgba(255, 255, 255, .08); border-color: rgba(var(--accent-rgb), .4); }
-.theme-etu .etu-reco-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
-.theme-etu .etu-reco-haut h3 { margin: 0; font-size: .92rem; font-weight: 650; line-height: 1.35; word-wrap: break-word; overflow-wrap: break-word; min-width: 0; }
-.theme-etu .etu-reco-haut .badge { flex: 0 0 auto; }
-.theme-etu .etu-reco-entreprise { margin: 0; font-size: .8rem; color: var(--glacier-deep); }
-.theme-etu .etu-reco-competences { margin: 0; font-size: .78rem; color: var(--muted); }
-.theme-etu .etu-reco-competences b { color: var(--glacier-deep); font-weight: 650; }
-.theme-etu .etu-reco-boutons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; padding-top: .3rem; }
-.theme-etu .etu-reco-vide { margin: .4rem 0; color: var(--glacier-deep); }
-@media (max-width: 1399.98px) { .theme-etu .etu-reco-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 767.98px)  { .theme-etu .etu-reco-grille { grid-template-columns: minmax(0, 1fr); } }
+.theme-etu .accueil-scene-etapes { counter-reset: etape-scene; }
+.theme-etu .accueil-scene-etapes li, .theme-etu .accueil-scene-villes li {
+  padding: .3rem .8rem; border-radius: 99px; font-weight: 650; font-size: .92rem; color: var(--ink);
+  background: rgba(var(--surf-rgb), .88); border: 1px solid var(--glass-border);
+}
+.theme-etu .accueil-scene-etapes li::before {
+  counter-increment: etape-scene; content: counter(etape-scene) " · "; color: var(--accent); font-weight: 800;
+}
+.theme-etu .accueil-scene-villes li { font-size: .82rem; font-weight: 600; }
 
-/* ============================================================================
- * 36. HOMOGÉNÉITÉ DES TABLEAUX DE BORD (entreprise, pédagogique, admin)
- *     Ces tableaux de bord réutilisent la grille .etu-dash et les panneaux de l'espace étudiant
- *     (voir includes/dash_ui.php). Ici : les couleurs d'anneau supplémentaires et les icônes dans les pastilles.
- * ========================================================================== */
-.theme-etu .etu-c-ambre { color: #F5B84B; }
-.theme-etu .etu-c-violet { color: #8B80FF; }
-.theme-etu .etu-c-vert { color: #5FD3A0; }
-.etu-leg-glacier-deep { --c: var(--glacier-deep); }
-.etu-leg-ambre { --c: #F5B84B; } .etu-leg-violet { --c: #8B80FF; } .etu-leg-vert { --c: #5FD3A0; }
-.theme-etu .etu-avatar-mini .etu-icone { width: 16px; height: 16px; }
+/* 3D active : chaque scène occupe l'écran (le gap flex de .accueil s'ajoute, d'où la petite déduction) */
+.accueil-3d-actif .theme-etu .accueil-scene { min-height: calc(110vh - 4rem); align-items: center; }
+.accueil-3d-actif .theme-etu .accueil-scene-legende { max-width: min(420px, 40vw); margin: 0; text-align: left; }
+.accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-etapes,
+.accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-villes { justify-content: flex-start; }
+/* La légende va du côté opposé à la 3D (data-cote = côté de la 3D) */
+.accueil-3d-actif .theme-etu .accueil-scene[data-cote="gauche"] .accueil-scene-legende { justify-self: end; }
+.accueil-3d-actif .theme-etu .accueil-scene[data-cote="droite"] .accueil-scene-legende { justify-self: start; }
+.accueil-3d-actif .theme-etu .accueil-scene[data-cote="centre"] .accueil-scene-legende {
+  justify-self: center; align-self: end; margin-bottom: 10vh; text-align: center; max-width: min(520px, 80vw);
+}
+@media (max-width: 991.98px) {
+  /* Tablette et mobile : 3D centrée, légende pleine largeur en bas de la scène */
+  .accueil-3d-actif .theme-etu .accueil-scene .accueil-scene-legende,
+  .accueil-3d-actif .theme-etu .accueil-scene[data-cote] .accueil-scene-legende {
+    justify-self: stretch; align-self: end; max-width: none; margin: 0 0 4vh; text-align: center;
+  }
+  .accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-etapes,
+  .accueil-3d-actif .theme-etu .accueil-scene-legende .accueil-scene-villes { justify-content: center; }
+}
+@media (max-width: 767.98px) {
+  .accueil-3d-actif .theme-etu .accueil-scene { min-height: calc(90vh - 3rem); }
+}
+
+/* Contenu au-dessus des points : fonds quasi opaques (alpha ≥ 0,88, couleur de surface du thème actif),
+   flou d'arrière-plan retiré (inutile sur un fond opaque, et plus léger pour le GPU). */
+.theme-etu.nx-accueil .accueil-offre,
+.theme-etu.nx-accueil .accueil-etape,
+.theme-etu.nx-accueil .accueil-chip,
+.theme-etu.nx-accueil .accueil-chiffre,
+.theme-etu.nx-accueil .accueil-profil,
+.theme-etu.nx-accueil .accueil-apercu,
+.theme-etu.nx-accueil .accueil-badge,
+.theme-etu.nx-accueil .accueil-entreprises {
+  background-color: rgba(var(--surf-rgb), .9);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.theme-etu.nx-accueil .accueil-offre:hover, .theme-etu.nx-accueil .accueil-offre:focus-within,
+.theme-etu.nx-accueil .accueil-chip:hover, .theme-etu.nx-accueil .accueil-chip:focus-visible { background-color: rgba(var(--surf-hi-rgb), .95); }
+.theme-etu.nx-accueil .accueil-final {
+  background:
+    radial-gradient(600px circle at 20% 0%, rgba(var(--accent-rgb), .18), transparent 60%),
+    rgba(var(--surf-rgb), .9);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.theme-etu.nx-accueil .accueil-section-entete h2,
+.theme-etu.nx-accueil .accueil-titre { text-shadow: 0 2px 18px rgba(5, 10, 18, .55); }
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil-3d-actif .theme-etu .accueil-scene { min-height: 0; }
+}
 
 
 /* ============================================================================
