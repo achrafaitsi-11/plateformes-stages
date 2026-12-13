@@ -81,34 +81,33 @@ $stmt = $pdo->prepare(
 $stmt->execute([$entrepriseId]);
 $prochainsEntretiens = $stmt->fetchAll();
 
-$notifications = listerNotifications((int)$user['id'], 5);
+// Candidatures par statut (anneau) et candidatures reçues par jour (histogramme)
+$stmt = $pdo->prepare(
+    'SELECT c.statut, COUNT(*) FROM candidatures c JOIN offres o ON o.id = c.offre_id
+     WHERE o.entreprise_id = ? GROUP BY c.statut'
+);
+$stmt->execute([$entrepriseId]);
+$parStatut = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $pageTitle = 'Tableau de bord entreprise';
 require __DIR__ . '/../../includes/header.php';
+require_once __DIR__ . '/../../includes/dash_ui.php';
+
+$activiteJ = dashActiviteJours(
+    $pdo,
+    'SELECT DATE(c.created_at) AS jour, COUNT(*) FROM candidatures c JOIN offres o ON o.id = c.offre_id
+     WHERE o.entreprise_id = ? AND c.created_at >= ? GROUP BY jour',
+    [$entrepriseId]
+);
+$cetteSemaine = array_sum(array_slice($activiteJ['valeurs'], -7));
+$mix = dashMixCandidatures($parStatut);
+$retenues = (int)$mix[1][1];
+$tauxRetenus = $nbCandidaturesTotal > 0 ? (int)round(100 * $retenues / $nbCandidaturesTotal) : 0;
+$base = e(BASE_URL) . '/entreprise';
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-  <div class="d-flex align-items-center gap-3">
-    <?php if (!empty($entreprise['logo'])): ?>
-      <img src="<?= e(BASE_URL) ?>/download.php?t=logo&amp;id=<?= $entrepriseId ?>" alt="Logo" class="ent-logo-sm rounded border bg-white">
-    <?php endif; ?>
-    <div>
-      <h1 class="h3 mb-0"><?= e($entreprise['raison_sociale']) ?></h1>
-      <small class="text-muted"><?= e($entreprise['secteur'] ?: 'Espace entreprise') ?><?= $entreprise['ville'] ? ' · ' . e($entreprise['ville']) : '' ?></small>
-    </div>
-  </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary" href="<?= e(BASE_URL) ?>/entreprise/profil.php">Mon profil</a>
-    <?php if ($entreprise['statut_validation'] === 'validee'): ?>
-      <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/entreprise/offre_nouvelle.php">+ Publier une offre</a>
-    <?php else: ?>
-      <a class="btn btn-outline-primary" href="<?= e(BASE_URL) ?>/entreprise/offre_nouvelle.php">+ Nouveau brouillon</a>
-    <?php endif; ?>
-  </div>
-</div>
-
 <?php if ($entreprise['statut_validation'] !== 'validee'): ?>
-  <div class="alert alert-warning">
+  <div class="alert alert-warning mb-3">
     <strong>Compte entreprise en statut « <?= e($entreprise['statut_validation']) ?> » :</strong>
     vous pouvez préparer des brouillons d'offres, mais la publication n'est autorisée qu'après validation par un administrateur.
     <?php if (!empty($entreprise['motif_rejet'])): ?>
@@ -117,164 +116,90 @@ require __DIR__ . '/../../includes/header.php';
   </div>
 <?php endif; ?>
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 border-0 shadow-sm ent-kpi-card">
-      <div class="card-body">
-        <div class="text-muted small">Offres actives</div>
-        <div class="display-6 fw-bold text-primary"><?= $nbOffresActives ?></div>
-        <a class="small text-decoration-none" href="<?= e(BASE_URL) ?>/entreprise/offres.php?statut=publiee">Voir mes offres &rarr;</a>
+<div class="etu-dash">
+
+  <!-- ===== Zone d'accueil : texte à gauche, tuiles d'indicateurs à droite ===== -->
+  <section class="etu-scene" aria-label="Accueil">
+    <span class="etu-scene-mot" aria-hidden="true">NEXORA</span>
+    <div class="etu-scene-texte">
+      <p class="etu-surtitre">Espace entreprise · <?= e(dashDateFr()) ?></p>
+      <h1 class="etu-titre"><span class="etu-accent"><?= e($entreprise['raison_sociale']) ?></span></h1>
+      <p class="etu-soustitre"><?= e($entreprise['secteur'] ?: 'Vos offres et vos candidats, en un coup d\'œil.') ?><?= $entreprise['ville'] ? ' · ' . e($entreprise['ville']) : '' ?></p>
+      <div class="d-flex gap-2 flex-wrap">
+        <?php if ($entreprise['statut_validation'] === 'validee'): ?>
+          <a class="btn btn-primary" href="<?= $base ?>/offre_nouvelle.php">+ Publier une offre</a>
+        <?php else: ?>
+          <a class="btn btn-outline-primary" href="<?= $base ?>/offre_nouvelle.php">+ Nouveau brouillon</a>
+        <?php endif; ?>
+        <a class="btn btn-outline-secondary" href="<?= $base ?>/profil.php">Mon profil</a>
       </div>
     </div>
-  </div>
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 border-0 shadow-sm ent-kpi-card">
-      <div class="card-body">
-        <div class="text-muted small">Candidatures reçues</div>
-        <div class="display-6 fw-bold"><?= $nbCandidaturesTotal ?></div>
-        <a class="small text-decoration-none" href="<?= e(BASE_URL) ?>/entreprise/candidatures.php">Toutes les candidatures &rarr;</a>
+
+    <div class="etu-tuiles" aria-label="Indicateurs clés">
+      <div class="etu-tuiles-grille">
+        <a class="etu-tuile" href="<?= $base ?>/offres.php?statut=publiee">
+          <strong><?= (int)$nbOffresActives ?></strong><span>Offres actives</span>
+        </a>
+        <a class="etu-tuile" href="<?= $base ?>/candidatures.php">
+          <strong><?= (int)$nbCandidaturesTotal ?></strong><span>Candidatures reçues</span>
+        </a>
+        <a class="etu-tuile" href="<?= $base ?>/candidatures.php?statut=envoyee">
+          <strong><?= (int)$nbCandidaturesNonTraitees ?></strong><span>Non traitées</span>
+        </a>
+        <a class="etu-tuile" href="<?= $base ?>/stagiaires.php">
+          <strong><?= (int)$nbStagiairesEnCours ?></strong><span>Stagiaires en cours</span>
+        </a>
       </div>
+      <?php if ($nbCandidaturesNonTraitees > 0): ?>
+        <a class="etu-tuile-alerte" href="<?= $base ?>/candidatures.php?statut=envoyee">
+          <i></i><span><?= (int)$nbCandidaturesNonTraitees ?> candidature(s) à traiter</span><b>Ouvrir</b>
+        </a>
+      <?php endif; ?>
     </div>
+  </section>
+
+  <!-- ===== Rangée du bas : anneau des candidatures + histogramme des candidatures reçues ===== -->
+  <div class="etu-bas">
+    <?= dashPanneauMix('Candidatures reçues', 'Répartition par état', BASE_URL . '/entreprise/candidatures.php', $mix, 'au total') ?>
+    <?= dashPanneauActivite('Activité', 'Candidatures reçues, jour par jour', $activiteJ, 'candidature(s)') ?>
   </div>
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 border-0 shadow-sm ent-kpi-card">
-      <div class="card-body">
-        <div class="text-muted small">Non traitées</div>
-        <div class="display-6 fw-bold text-warning"><?= $nbCandidaturesNonTraitees ?></div>
-        <a class="small text-decoration-none" href="<?= e(BASE_URL) ?>/entreprise/candidatures.php?statut=envoyee">Traiter maintenant &rarr;</a>
+
+  <!-- ===== Colonne de droite ===== -->
+  <aside class="etu-droite" aria-label="Indicateurs">
+
+    <?= dashPanneauDroiteDebut("Vue d'ensemble", '', BASE_URL . '/entreprise/candidatures.php', 0) ?>
+      <div class="etu-kpis">
+        <?= dashKpi('Candidatures', $nbCandidaturesTotal, $cetteSemaine > 0 ? '+' . $cetteSemaine . ' cette sem.' : 'Aucune cette sem.') ?>
+        <?= dashKpi('Entretiens', count($prochainsEntretiens), $prochainsEntretiens ? 'À venir' : 'À planifier') ?>
+        <?= dashKpi('Offres actives', $nbOffresActives, $nbStagiairesEnCours . ' stagiaire(s)') ?>
+        <?= dashKpiJauge('Candidats retenus', $tauxRetenus, $retenues . ' sur ' . $nbCandidaturesTotal) ?>
       </div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 border-0 shadow-sm ent-kpi-card">
-      <div class="card-body">
-        <div class="text-muted small">Stagiaires en cours</div>
-        <div class="display-6 fw-bold text-success"><?= $nbStagiairesEnCours ?></div>
-        <a class="small text-decoration-none" href="<?= e(BASE_URL) ?>/entreprise/stagiaires.php">Gérer les stagiaires &rarr;</a>
-      </div>
-    </div>
-  </div>
+    </section>
+
+    <?= dashPanneauDroiteDebut('Prochains entretiens', $prochainsEntretiens ? '' : 'Aucun entretien à venir', BASE_URL . '/entreprise/entretiens.php', 1, 'etu-messages') ?>
+      <?php foreach (array_slice($prochainsEntretiens, 0, 3) as $en): ?>
+        <?= dashLigne(
+            BASE_URL . '/entreprise/candidat_profil.php?id=' . (int)$en['id'],
+            trim($en['prenom'] . ' ' . $en['nom']),
+            date('d/m à H\hi', strtotime((string)$en['date_entretien'])),
+            e($en['offre_titre'])
+        ) ?>
+      <?php endforeach; ?>
+    </section>
+
+    <?= dashPanneauDroiteDebut('Dernières candidatures', '', BASE_URL . '/entreprise/candidatures.php', 2, 'etu-messages') ?>
+      <?php if (!$dernieresCandidatures): ?>
+        <p class="etu-vide">Aucune candidature reçue pour le moment.</p>
+      <?php endif; ?>
+      <?php foreach (array_slice($dernieresCandidatures, 0, 4) as $c): ?>
+        <?= dashLigne(
+            BASE_URL . '/entreprise/candidat_profil.php?id=' . (int)$c['id'],
+            trim($c['prenom'] . ' ' . $c['nom']),
+            etuIlYa((string)$c['created_at']),
+            e($c['offre_titre'])
+        ) ?>
+      <?php endforeach; ?>
+    </section>
+  </aside>
 </div>
-
-<div class="row g-4">
-  <div class="col-lg-7">
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h2 class="h6 mb-0">Dernières candidatures reçues</h2>
-        <a class="btn btn-sm btn-outline-primary" href="<?= e(BASE_URL) ?>/entreprise/candidatures.php">Tout voir</a>
-      </div>
-      <div class="card-body p-0">
-        <?php if (!$dernieresCandidatures): ?>
-          <p class="text-muted p-3 mb-0">Aucune candidature reçue pour le moment.</p>
-        <?php else: ?>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>Candidat</th>
-                  <th>Offre</th>
-                  <th>Statut</th>
-                  <th class="text-end">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($dernieresCandidatures as $c): ?>
-                  <tr>
-                    <td>
-                      <div class="fw-semibold"><?= e($c['prenom'] . ' ' . $c['nom']) ?></div>
-                      <small class="text-muted"><?= e(trim(($c['filiere_code'] ?? '') . ' ' . ($c['niveau'] ?? ''))) ?></small>
-                    </td>
-                    <td>
-                      <div class="text-truncate ent-col-titre"><?= e($c['offre_titre']) ?></div>
-                      <small class="text-muted"><?= e(date('d/m/Y', strtotime((string)$c['created_at']))) ?></small>
-                    </td>
-                    <td><?= badgeStatutCandidature((string)$c['statut']) ?></td>
-                    <td class="text-end">
-                      <a class="btn btn-sm btn-outline-secondary" href="<?= e(BASE_URL) ?>/entreprise/candidat_profil.php?id=<?= (int)$c['id'] ?>">Ouvrir</a>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-          </div>
-        <?php endif; ?>
-      </div>
-    </div>
-
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white">
-        <h2 class="h6 mb-0">Candidatures par offre</h2>
-      </div>
-      <div class="card-body">
-        <?php if (!$offresStats): ?>
-          <p class="text-muted mb-0">Publiez votre première offre pour suivre les candidatures ici.</p>
-        <?php else: ?>
-          <?php foreach ($offresStats as $o):
-            $pct = (int)round(((int)$o['nb_candidatures'] / $maxCand) * 100);
-          ?>
-            <div class="mb-3">
-              <div class="d-flex justify-content-between small mb-1">
-                <a class="text-decoration-none text-dark fw-medium text-truncate me-2" href="<?= e(BASE_URL) ?>/entreprise/candidatures.php?offre_id=<?= (int)$o['id'] ?>">
-                  <?= e($o['titre']) ?>
-                </a>
-                <span class="text-muted text-nowrap"><?= (int)$o['nb_candidatures'] ?> candidature(s)</span>
-              </div>
-              <div class="progress ent-progress">
-                <div class="progress-bar" role="progressbar" style="width: <?= $pct ?>%" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div>
-          <?php endforeach; ?>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-lg-5">
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h2 class="h6 mb-0">Prochains entretiens</h2>
-        <a class="btn btn-sm btn-outline-secondary" href="<?= e(BASE_URL) ?>/entreprise/entretiens.php">Agenda</a>
-      </div>
-      <div class="list-group list-group-flush">
-        <?php if (!$prochainsEntretiens): ?>
-          <div class="list-group-item text-muted">Aucun entretien à venir.</div>
-        <?php else: ?>
-          <?php foreach ($prochainsEntretiens as $ent): ?>
-            <a class="list-group-item list-group-item-action" href="<?= e(BASE_URL) ?>/entreprise/candidat_profil.php?id=<?= (int)$ent['id'] ?>">
-              <div class="d-flex justify-content-between">
-                <strong><?= e($ent['prenom'] . ' ' . $ent['nom']) ?></strong>
-                <span class="badge bg-warning text-dark"><?= e(date('d/m H:i', strtotime((string)$ent['date_entretien']))) ?></span>
-              </div>
-              <div class="small text-muted"><?= e($ent['offre_titre']) ?></div>
-              <?php if (!empty($ent['lieu_entretien'])): ?>
-                <div class="small text-muted"><?= e($ent['lieu_entretien']) ?></div>
-              <?php endif; ?>
-            </a>
-          <?php endforeach; ?>
-        <?php endif; ?>
-      </div>
-    </div>
-
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h2 class="h6 mb-0">Notifications récentes</h2>
-        <a class="btn btn-sm btn-outline-secondary" href="<?= e(BASE_URL) ?>/notifications.php">Toutes</a>
-      </div>
-      <div class="list-group list-group-flush">
-        <?php if (!$notifications): ?>
-          <div class="list-group-item text-muted">Aucune notification.</div>
-        <?php else: ?>
-          <?php foreach ($notifications as $n): ?>
-            <a class="list-group-item list-group-item-action<?= (int)$n['lue'] === 0 ? ' fw-semibold' : '' ?>"
-               href="<?= e(BASE_URL) ?>/notification_ouvrir.php?id=<?= (int)$n['id'] ?>">
-              <div class="small"><?= e($n['message']) ?></div>
-              <small class="text-muted"><?= e(date('d/m/Y H:i', strtotime((string)$n['created_at']))) ?></small>
-            </a>
-          <?php endforeach; ?>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
-</div>
-
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

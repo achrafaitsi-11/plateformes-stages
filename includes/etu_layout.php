@@ -57,6 +57,7 @@ function etuIconePourChemin(string $chemin): string
         'favoris.php' => 'favoris', 'mon_stage.php' => 'stage', 'profil.php' => 'profil', 'cv.php' => 'cv',
         // entreprise, pédago, admin
         'entretiens.php' => 'entretiens', 'stagiaires.php' => 'stage', 'stages.php' => 'stage',
+        'messages.php' => 'messages', 'etudiants.php' => 'utilisateurs', 'rapports.php' => 'cv', 'attestation.php' => 'badge', 'etudiant_suivi.php' => 'utilisateurs',
         'validation_entreprises.php' => 'valider', 'validation_etudiants.php' => 'valider',
         'utilisateurs.php' => 'utilisateurs', 'pedagos.php' => 'utilisateurs', 'domaines.php' => 'offres',
         'categories.php' => 'dossier', 'competences.php' => 'badge',
