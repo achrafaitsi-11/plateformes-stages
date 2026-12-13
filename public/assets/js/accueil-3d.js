@@ -2,8 +2,9 @@
  * Accueil (M5) : décor 3D derrière le contenu. Module ES (type="module", voir $scriptsPage dans index.php).
  * ---------------------------------------------------------------------------
  * Un seul nuage de points (THREE.Points) qui change de forme au fil du défilement :
- *   sphère (hero) → grille (chiffres clés) → anneau / cible (domaines, offres) → vague (étapes, fin).
- * Le défilement reste natif : GSAP ScrollTrigger (scrub) fait seulement varier etat.morph de 0 à 3.
+ *   N du logo NEXORA (hero) → chemin courbe (la caméra zoome sur la diagonale du N, qui s'étire en route)
+ *   → grille (chiffres clés) → anneau / cible (domaines, offres) → vague (étapes, fin).
+ * Le défilement reste natif : GSAP ScrollTrigger (scrub) fait seulement varier etat.morph de 0 à 4.
  * Le texte de la page reste du vrai HTML : la scène n'est qu'un décor (canvas aria-hidden, pointer-events: none).
  *
  * CSP : aucun eval, aucun worker, aucun WASM. Three est chargé par import dynamique depuis
@@ -16,7 +17,8 @@
 
 const URL_THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js';
 const URL_THREE_LOCAL = '../vendor/three/three.module.js';
-const FORMES = { sphere: 0, grille: 1, anneau: 2, vague: 3 };
+const FORMES = { logo: 0, sphere: 0, chemin: 1, grille: 2, anneau: 3, vague: 4 };   // « sphere » : ancien nom du hero
+const DERNIERE_FORME = 4;
 
 const canvas = document.querySelector('canvas.accueil-3d');
 const bouton = document.querySelector('.accueil-pause');
@@ -74,17 +76,109 @@ function aleatoire(graine) {
   };
 }
 
-function formeSphere(n) {
+// Répartition des points du N : la diagonale (le « chemin ») en premier, puis la barre gauche, puis la flèche.
+// Même ordre dans formeChemin : le point i de la diagonale devient le point i du ruban.
+const PART_DIAGONALE = 0.50;
+const PART_GAUCHE = 0.20;
+
+/** Le N du logo NEXORA (même tracé que nexora-icone.svg : barre gauche, diagonale, flèche à droite), un peu épais. */
+function formeLogo(n) {
   const p = new Float32Array(n * 3);
-  const or = Math.PI * (3 - Math.sqrt(5));   // angle d'or (répartition de Fibonacci)
-  const r = 2.1;
+  const rand = aleatoire(11);
+  const nd = Math.floor(n * PART_DIAGONALE);
+  const ng = Math.floor(n * PART_GAUCHE);
+  const demi = 4;                       // demi-épaisseur du trait (trait de 8 dans le SVG)
+  const echelle = 0.1, cx = 35.5, cy = 32.5;
+
+  // Point à l'abscisse t du segment A→B (rallongé de e0 / e1 aux extrémités), décalé de s sur le côté.
+  function poser(i, ax, ay, bx, by, t, e0, e1) {
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
+    const lon = -e0 + t * (l + e0 + e1);
+    const s = (rand() * 2 - 1) * demi;
+    const x = ax + ux * lon - uy * s, y = ay + uy * lon + ux * s;
+    p[i * 3] = (x - cx) * echelle;
+    p[i * 3 + 1] = -(y - cy) * echelle;
+    p[i * 3 + 2] = (rand() - 0.5) * 0.4;
+  }
   for (let i = 0; i < n; i++) {
-    const y = 1 - (i / Math.max(n - 1, 1)) * 2;
-    const rayon = Math.sqrt(1 - y * y);
-    const theta = or * i;
-    p[i * 3] = Math.cos(theta) * rayon * r;
-    p[i * 3 + 1] = y * r;
-    p[i * 3 + 2] = Math.sin(theta) * rayon * r;
+    if (i < nd) {
+      poser(i, 16, 14, 44, 46, (i + rand()) / nd, 3, 3);                 // diagonale
+    } else if (i < nd + ng) {
+      poser(i, 16, 52, 16, 14, rand(), 0, 4);                            // barre gauche
+    } else {
+      const r = rand();                                                  // flèche : tige 53 %, deux ailes 23,5 % chacune
+      if (r < 0.53) {
+        poser(i, 44, 50, 44, 15, rand(), 0, 4);
+      } else if (r < 0.765) {
+        poser(i, 33, 26, 44, 15, rand(), 0, 3);
+      } else {
+        poser(i, 44, 15, 55, 26, rand(), 3, 0);
+      }
+    }
+  }
+  return p;
+}
+
+/** Point de la courbe du chemin à l'abscisse u (0 = loin, en haut à gauche ; 1 = tout près, en bas à droite). */
+function pointChemin(u) {
+  const a = u * Math.PI * 2;
+  return [
+    (u - 0.5) * 7.6 + 0.95 * Math.sin(a),
+    -(u - 0.5) * 2.4 + 1.1 * Math.sin(a + 0.6),
+    (u - 0.5) * 2.2 + 0.3 * Math.cos(a),
+  ];
+}
+
+/** Un chemin sinueux : ruban + pointillés centraux (venant de la diagonale du N), étapes lumineuses, poussière. */
+function formeChemin(n) {
+  const p = new Float32Array(n * 3);
+  const rand = aleatoire(23);
+  const nd = Math.floor(n * PART_DIAGONALE);
+  const ng = Math.floor(n * PART_GAUCHE);
+  const nEtapes = Math.floor((n - nd - ng) * 0.45);
+  const etapes = [0.2, 0.44, 0.68];
+  const gauss = function () { return rand() + rand() + rand() - 1.5; };   // ≈ cloche, écart-type 0,5
+  const largeur = function (u) { return 0.7 + 0.7 * u; };               // plus large près de la caméra
+
+  for (let i = 0; i < n; i++) {
+    let x, y, z;
+    if (i < nd) {
+      // ruban : bords lumineux (≈ 50 %), remplissage, pointillés au centre
+      let u = (i + rand()) / nd;
+      const type = rand();
+      let s;
+      if (type < 0.14) {
+        u = Math.min((Math.floor(u * 28) + rand() * 0.55) / 28, 1);
+        s = 0;
+      } else if (type < 0.62) {
+        s = (rand() < 0.5 ? -0.5 : 0.5) * largeur(u) + (rand() - 0.5) * 0.04;
+      } else {
+        s = (rand() - 0.5) * largeur(u);
+      }
+      const c = pointChemin(u), c2 = pointChemin(Math.min(u + 0.01, 1)), c1 = pointChemin(Math.max(u - 0.01, 0));
+      const tx = c2[0] - c1[0], ty = c2[1] - c1[1], l = Math.hypot(tx, ty) || 1;
+      x = c[0] - (ty / l) * s;
+      y = c[1] + (tx / l) * s;
+      z = c[2] + (rand() - 0.5) * 0.05;
+    } else if (i >= nd + ng && i < nd + ng + nEtapes) {
+      // étapes : trois petites sphères lumineuses sur le chemin + une cible (anneau) à l'arrivée
+      const k = i - nd - ng;
+      const quota = Math.floor(nEtapes * 0.7 / etapes.length);
+      if (k < quota * etapes.length) {
+        const c = pointChemin(etapes[Math.floor(k / quota)]);
+        x = c[0] + gauss() * 0.22; y = c[1] + gauss() * 0.22; z = c[2] + gauss() * 0.22;
+      } else {
+        const c = pointChemin(0.97), a = rand() * Math.PI * 2;
+        const r = rand() < 0.65 ? 0.46 + (rand() - 0.5) * 0.04 : rand() * 0.16;
+        x = c[0] + Math.cos(a) * r; y = c[1] + Math.sin(a) * r; z = c[2] + 0.05;
+      }
+    } else {
+      // poussière autour du chemin (jamais collée dessus pour que le ruban reste lisible)
+      const c = pointChemin(rand());
+      const d = (rand() < 0.5 ? -1 : 1) * (0.55 + Math.abs(gauss()) * 1.9);
+      x = c[0] + (rand() - 0.5) * 0.8; y = c[1] + d; z = c[2] + gauss() * 1.4;
+    }
+    p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
   }
   return p;
 }
@@ -157,6 +251,20 @@ function formeVague(n) {
   return p;
 }
 
+/** Zoom de la caméra selon le morph : on plonge sur la diagonale du N, puis on recule pour voir le chemin entier. */
+const ZOOM = [[0, 1], [0.55, 0.52], [1, 0.92], [2, 1]];
+function facteurZoom(m) {
+  if (m <= 0) { return 1; }
+  for (let k = 1; k < ZOOM.length; k++) {
+    if (m <= ZOOM[k][0]) {
+      const t = (m - ZOOM[k - 1][0]) / (ZOOM[k][0] - ZOOM[k - 1][0]);
+      const f = t * t * (3 - 2 * t);
+      return ZOOM[k - 1][1] + (ZOOM[k][1] - ZOOM[k - 1][1]) * f;
+    }
+  }
+  return 1;
+}
+
 // ---------------------------------------------------------------------------
 // Démarrage
 // ---------------------------------------------------------------------------
@@ -196,14 +304,18 @@ async function demarrer() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.set(0, 0, 7.5);
+  let zBase = 7.5;   // recul de la caméra au repos (le zoom du défilement le multiplie)
 
-  const formes = [formeSphere(N), formeGrille(N), formeAnneau(N), formeVague(N)];
+  const formes = [formeLogo(N), formeChemin(N), formeGrille(N), formeAnneau(N), formeVague(N)];
   const positions = new Float32Array(formes[0]);
   const couleurs = new Float32Array(N * 3);
   const melange = new Float32Array(N);   // part de --glacier (0) à --accent (1) de chaque point
+  const violet = new Float32Array(N);    // part de violet « logo » : la flèche du N (et ses points ensuite)
   const rand = aleatoire(42);
+  const debutFleche = Math.floor(N * (PART_DIAGONALE + PART_GAUCHE));
   for (let i = 0; i < N; i++) {
     melange[i] = rand();
+    violet[i] = i >= debutFleche ? 0.55 + rand() * 0.3 : 0;
   }
 
   const geometrie = new THREE.BufferGeometry();
@@ -224,12 +336,12 @@ async function demarrer() {
   texture.colorSpace = THREE.SRGBColorSpace;
 
   const materiau = new THREE.PointsMaterial({
-    size: mobile ? 0.075 : 0.06,
+    size: mobile ? 0.085 : 0.072,
     sizeAttenuation: true,
     map: texture,
     vertexColors: true,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.92,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
@@ -238,7 +350,7 @@ async function demarrer() {
   scene.add(points);
 
   // ---- Couleurs du thème (--accent, --glacier), mises à jour quand le thème change ----
-  const cA = new THREE.Color(), cG = new THREE.Color(), cTmp = new THREE.Color();
+  const cA = new THREE.Color(), cG = new THREE.Color(), cTmp = new THREE.Color(), cV = new THREE.Color(0x8b80ff);
   let signatureCouleurs = '';
   function lireCouleurs() {
     const css = getComputedStyle(document.body);
@@ -253,6 +365,9 @@ async function demarrer() {
     try { cG.setStyle(glacier); } catch (e) { cG.set(0x9fbbdb); }
     for (let i = 0; i < N; i++) {
       cTmp.copy(cG).lerp(cA, melange[i]);
+      if (violet[i] > 0) {
+        cTmp.lerp(cV, violet[i]);
+      }
       couleurs[i * 3] = cTmp.r;
       couleurs[i * 3 + 1] = cTmp.g;
       couleurs[i * 3 + 2] = cTmp.b;
@@ -276,7 +391,8 @@ async function demarrer() {
     renderer.setSize(l, h, false);
     camera.aspect = l / h;
     // Écran étroit (portrait) : on recule la caméra pour que la forme tienne en largeur.
-    camera.position.z = camera.aspect < 1 ? 7.5 / Math.max(camera.aspect, 0.45) * 0.8 : 7.5;
+    zBase = camera.aspect < 1 ? 7.5 / Math.max(camera.aspect, 0.45) * 0.8 : 7.5;
+    camera.position.z = zBase * facteurZoom(etat.morph);
     camera.updateProjectionMatrix();
     demanderRendu();
   }
@@ -313,24 +429,29 @@ async function demarrer() {
       const y = r.top + window.scrollY + r.height / 2 - debut - window.innerHeight / 2;
       return Math.min(Math.max(y / longueur, 0), 1);
     };
-    let precedente = 0, posPrecedente = 0;
+    // Une ancre par forme (la première section qui la porte). Sans section « chemin » (visiteur connecté :
+    // pas de bloc « Qui êtes-vous ? »), le chemin est placé à mi-chemin entre le hero et la forme suivante.
+    const ancres = {};
     accueil.querySelectorAll('[data-forme]').forEach(function (s) {
       const k = FORMES[s.dataset.forme];
-      if (k === undefined) {
-        return;
+      if (k !== undefined && ancres[k] === undefined) {
+        ancres[k] = fraction(s);
       }
-      if (k === 0) {
-        posPrecedente = fraction(s);
-        return;
+    });
+    if (ancres[1] === undefined) {
+      const suivante = [2, 3, 4].find(function (k) { return ancres[k] !== undefined; });
+      ancres[1] = suivante === undefined ? 0.1 : (ancres[0] || 0) + (ancres[suivante] - (ancres[0] || 0)) / 2;
+    }
+    let precedente = 0, posPrecedente = ancres[0] || 0;
+    for (let k = 1; k <= DERNIERE_FORME; k++) {
+      if (ancres[k] === undefined) {
+        continue;
       }
-      if (k <= precedente) {
-        return;
-      }
-      const fin = Math.max(fraction(s), posPrecedente + 0.01);
+      const fin = Math.max(ancres[k], posPrecedente + 0.01);
       liste.push([posPrecedente, Math.min(fin, 1) - posPrecedente, k, precedente]);
       precedente = k;
       posPrecedente = Math.min(fin, 0.99);
-    });
+    }
     return { liste, debut, longueur };
   }
 
@@ -386,8 +507,8 @@ async function demarrer() {
   // ---- Interpolation entre deux formes (seulement quand morph change) ----
   let dernierMorph = -1;
   function interpoler() {
-    const m = Math.min(Math.max(etat.morph, 0), 3);
-    const i0 = Math.min(Math.floor(m), 2);
+    const m = Math.min(Math.max(etat.morph, 0), DERNIERE_FORME);
+    const i0 = Math.min(Math.floor(m), DERNIERE_FORME - 1);
     let f = m - i0;
     f = f * f * (3 - 2 * f);   // adoucissement (smoothstep)
     const a = formes[i0], b = formes[i0 + 1];
@@ -395,6 +516,7 @@ async function demarrer() {
       positions[j] = a[j] + (b[j] - a[j]) * f;
     }
     geometrie.attributes.position.needsUpdate = true;
+    camera.position.z = zBase * facteurZoom(m);
     canvas.dataset.morph = m.toFixed(2);
   }
 
@@ -427,7 +549,9 @@ async function demarrer() {
       interpoler();
       change = true;
     }
-    const rotY = rotationRepos + etat.rot;
+    // Le N reste de face (léger balancement) ; la rotation du défilement ne commence qu'une fois le chemin formé.
+    const k = Math.min(Math.max(etat.morph - 1, 0), 1);
+    const rotY = Math.sin(rotationRepos * 3) * 0.28 * (1 - k) + (rotationRepos + etat.rot) * k;
     if (points.rotation.y !== rotY) {
       points.rotation.y = rotY;
       change = true;

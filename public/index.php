@@ -100,7 +100,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="accueil">
 
   <!-- ===================== Hero ===================== -->
-  <section class="accueil-hero" aria-labelledby="accueil-titre" data-forme="sphere">
+  <section class="accueil-hero" aria-labelledby="accueil-titre" data-forme="logo">
     <div class="accueil-hero-texte">
       <p class="accueil-marque">
         <span class="accueil-slogan">Your next opportunity starts here.</span>
@@ -170,7 +170,7 @@ require __DIR__ . '/../includes/header.php';
 
   <!-- ===================== Qui êtes-vous ? (visiteurs) ===================== -->
   <?php if (!$user): ?>
-  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils">
+  <section class="accueil-section accueil-revele" aria-labelledby="accueil-profils" data-forme="chemin">
     <div class="accueil-section-entete">
       <h2 id="accueil-profils">Qui êtes-vous ?</h2>
       <p>Choisis ton profil : chaque compte a son propre formulaire d'inscription.</p>
