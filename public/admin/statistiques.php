@@ -7,6 +7,7 @@
  */
 require __DIR__ . '/../../includes/bootstrap.php';
 require_once __DIR__ . '/../../includes/stats_plateforme.php';
+require_once __DIR__ . '/../../includes/etu_graphiques.php';
 
 $admin = requireRole('admin');
 $pdo = getPdo();
@@ -57,80 +58,37 @@ $tranches = $pdo->query(
 )->fetch();
 $scoresValeurs = [(int)$tranches['faible'], (int)$tranches['moyen'], (int)$tranches['fort'], (int)$tranches['sans']];
 
-/** JSON sûr à placer dans un attribut HTML (en plus de e()). */
-function statJson(array $donnees): string
-{
-    return e(json_encode($donnees, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE));
+// Candidatures par statut → anneau ; scores → barres
+$couleurs = ['glacier', 'accent', 'sombre', 'rouge', 'glacier-soft', 'glacier-deep', 'ambre', 'violet', 'vert'];
+$partsStatut = []; $k = 0;
+foreach ($statutsLibelles as $i => $lib) {
+    if ($statutsValeurs[$i] > 0) {
+        $partsStatut[] = [$lib, $statutsValeurs[$i], $couleurs[$k++ % count($couleurs)]];
+    }
 }
-
-// [titre, type, libellés, valeurs, unité au singulier (le JS ajoute le pluriel), codes (couleurs sémantiques)]
-$graphiques = [
-    ['Offres publiées par domaine', 'bar-h', array_column($parDomaine, 'libelle'), array_map('intval', array_column($parDomaine, 'n')), 'offre', []],
-    ['Candidatures par statut', 'doughnut', $statutsLibelles, $statutsValeurs, 'candidature', array_keys(STATUTS_CANDIDATURE_META)],
-    ['Candidatures par mois (12 derniers mois)', 'line', $moisLibelles, $moisValeurs, 'candidature', []],
-    ['Répartition des scores de matching', 'doughnut', ['0-49', '50-74', '75-100', 'Sans score'], $scoresValeurs, 'candidature', ['score_faible', 'score_moyen', 'score_fort', 'score_sans']],
-];
-
-$cartes = [
-    ['Étudiants', $cles['etudiants'], 'inscrits'],
-    ['Entreprises validées', $cles['entreprises'], 'comptes actifs'],
-    ['Offres publiées', $cles['offres'], 'en ligne'],
-    ['Candidatures', $cles['candidatures'], 'au total'],
-    ['Stages', $cles['stages'], 'conventions'],
-    ['Taux de placement', $tauxPlacement . ' %', $places . ' étudiant' . ($places > 1 ? 's' : '') . ' placé' . ($places > 1 ? 's' : '')],
-];
-
 $pageTitle = 'Statistiques';
 require __DIR__ . '/../../includes/header.php';
+require_once __DIR__ . '/../../includes/stats_ui.php';
+$actions = '<form method="post" class="d-flex align-items-center gap-2">' . csrf_field()
+         . '<input type="hidden" name="action" value="recalculer_scores">'
+         . '<button class="btn btn-outline-primary" type="submit">Recalculer les scores</button></form>';
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-  <div>
-    <h1 class="h3 mb-1">Statistiques</h1>
-    <p class="text-muted mb-0">Vue d'ensemble de la plateforme : comptes, offres, candidatures et matching.</p>
-  </div>
-  <form method="post" class="d-flex align-items-center gap-2">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="recalculer_scores">
-    <button class="btn btn-outline-primary" type="submit">Recalculer les scores</button>
-  </form>
+<?= statEntete('Statistiques', "Vue d'ensemble de la plateforme : comptes, offres, candidatures et matching.", $actions) ?>
+
+<div class="row g-4 mb-4">
+  <?= statKpi('Étudiants', $cles['etudiants'], 'inscrits', 'utilisateurs') ?>
+  <?= statKpi('Entreprises validées', $cles['entreprises'], 'comptes actifs', 'offres') ?>
+  <?= statKpi('Offres publiées', $cles['offres'], 'en ligne', 'stage') ?>
+  <?= statKpi('Taux de placement', $tauxPlacement, $places . ' étudiant' . ($places > 1 ? 's' : '') . ' placé' . ($places > 1 ? 's' : ''), 'cible', ' %') ?>
 </div>
 
-<div class="row g-3 mb-4">
-  <?php foreach ($cartes as [$libelle, $valeur, $sous]): ?>
-    <div class="col-6 col-md-4 col-xl-2">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="text-muted small"><?= e($libelle) ?></div>
-          <div class="fs-2 fw-bold"><?= e((string)$valeur) ?></div>
-          <div class="small text-muted"><?= e($sous) ?></div>
-        </div>
-      </div>
-    </div>
-  <?php endforeach; ?>
+<div class="row g-4 mb-4">
+  <?= statCarte('col-xl-7', 'Candidatures par mois', $cles['candidatures'] . ' au total', etuSvgAires($moisLibelles, $moisValeurs, 'candidature(s)', 'mois'), array_sum($moisValeurs) === 0) ?>
+  <?= statCarte('col-xl-5', 'Candidatures par statut', $cles['stages'] . ' stage(s)', etuSvgDonut($partsStatut, 'AU TOTAL'), $partsStatut === []) ?>
 </div>
 
-<div class="row g-3 mb-4">
-  <?php foreach ($graphiques as $i => [$titre, $type, $libelles, $valeurs, $unite, $codes]): ?>
-    <div class="col-lg-6">
-      <div class="card h-100">
-        <div class="card-header fw-semibold"><?= e($titre) ?></div>
-        <div class="card-body">
-          <?php if (array_sum($valeurs) === 0): ?>
-            <p class="text-muted mb-0">Pas encore de données.</p>
-          <?php else: ?>
-            <div class="stat-graphique">
-              <canvas id="graphique-<?= (int)$i ?>" class="js-stat-graphique" role="img" aria-label="<?= e($titre) ?>"
-                      data-type="<?= e($type) ?>" data-unite="<?= e($unite) ?>"
-                      data-libelles="<?= statJson($libelles) ?>" data-valeurs="<?= statJson($valeurs) ?>"
-                      <?php if ($codes): ?>data-codes="<?= statJson($codes) ?>"<?php endif; ?>></canvas>
-            </div>
-          <?php endif; ?>
-        </div>
-      </div>
-    </div>
-  <?php endforeach; ?>
+<div class="row g-4 mb-4">
+  <?= statCarte('col-xl-7', 'Offres publiées par domaine', 'Classement', etuHtmlClassement(array_column($parDomaine, 'libelle'), array_map('intval', array_column($parDomaine, 'n')), 'offre'), $parDomaine === []) ?>
+  <?= statCarte('col-xl-5', 'Scores de matching', 'Répartition', etuHtmlBarres(['0-49', '50-74', '75-100', 'Sans score'], $scoresValeurs, 'candidature'), array_sum($scoresValeurs) === 0) ?>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-<script src="<?= e(asset('js/statistiques.js')) ?>" defer></script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

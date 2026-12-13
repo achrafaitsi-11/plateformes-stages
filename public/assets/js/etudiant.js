@@ -93,6 +93,11 @@
     if (el.parentElement && el.parentElement.closest('.etu-revele')) {
       return;
     }
+    // Un bloc plus haut que l'écran (long formulaire) n'atteindrait jamais 8 % de visibilité
+    // sur un petit écran : il resterait invisible. On ne l'anime pas.
+    if (el.offsetHeight > window.innerHeight * 0.8) {
+      return;
+    }
     el.classList.add('etu-revele');
     el.style.setProperty('--i', String(Math.min(index, 8)));
     observateur.observe(el);

@@ -32,163 +32,103 @@ $placement = statPlacement($pdo);
 
 $pageTitle = 'Tableau de bord Admin';
 require __DIR__ . '/../../includes/header.php';
+require_once __DIR__ . '/../../includes/dash_ui.php';
+$base = e(BASE_URL) . '/admin';
+$aTraiter = $stats['entreprises_attente'] + $stats['etudiants_attente'] + $stats['pedagos_attente'];
 ?>
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h1 class="h3 mb-1">Espace Administrateur</h1>
-    <p class="text-muted mb-0">Supervision des comptes, validations et paramètres de la plateforme.</p>
-  </div>
-</div>
 
-<div class="row g-3 mb-4">
-  <div class="col-md-3">
-    <div class="card border-warning h-100">
-      <div class="card-body">
-        <div class="text-muted small">Entreprises en attente</div>
-        <div class="fs-2 fw-bold text-warning"><?= $stats['entreprises_attente'] ?></div>
-        <a class="small text-decoration-none" href="<?= e(BASE_URL) ?>/admin/validation_entreprises.php?statut=en_attente">Traiter les demandes →</a>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="card border-info h-100">
-      <div class="card-body">
-        <div class="text-muted small">Étudiants en attente</div>
-        <div class="fs-2 fw-bold text-info"><?= $stats['etudiants_attente'] ?></div>
-        <a class="small text-decoration-none" href="<?= e(BASE_URL) ?>/admin/validation_etudiants.php?statut=en_attente">Vérifier les comptes →</a>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="card h-100">
-      <div class="card-body">
-        <div class="text-muted small">Utilisateurs inscrits</div>
-        <div class="fs-2 fw-bold"><?= $stats['utilisateurs_total'] ?></div>
-        <div class="small text-muted"><?= $stats['etudiants_actifs'] ?> étudiants actifs · <?= $stats['entreprises_validees'] ?> entreprises validées</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="card h-100">
-      <div class="card-body">
-        <div class="text-muted small">Activité stages</div>
-        <div class="fs-2 fw-bold"><?= $stats['offres_publiees'] ?></div>
-        <div class="small text-muted">offres publiées · <?= $stats['stages_total'] ?> stages</div>
-      </div>
-    </div>
-  </div>
-</div>
+<div class="etu-dash">
 
-<!-- Graphiques en SVG / HTML générés par PHP (aucun JavaScript) -->
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-  <h2 class="h5 mb-0">Activité de la plateforme</h2>
-  <a class="small" href="<?= e(BASE_URL) ?>/admin/statistiques.php">Voir toutes les statistiques</a>
-</div>
-<div class="row g-3 mb-4">
-  <div class="col-xl-5">
-    <div class="card h-100">
-      <div class="card-body">
-        <h3 class="h6 card-title">Candidatures par mois (12 derniers mois)</h3>
+  <!-- ===== Zone d'accueil ===== -->
+  <section class="etu-scene" aria-label="Accueil">
+    <span class="etu-scene-mot" aria-hidden="true">NEXORA</span>
+    <div class="etu-scene-texte">
+      <p class="etu-surtitre">Espace administrateur · <?= e(dashDateFr()) ?></p>
+      <h1 class="etu-titre">Supervision de la <span class="etu-accent">plateforme</span></h1>
+      <p class="etu-soustitre">Comptes, validations et paramètres, en un coup d'œil.</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-primary" href="<?= $base ?>/statistiques.php">Statistiques</a>
+        <a class="btn btn-outline-secondary" href="<?= $base ?>/utilisateurs.php">Utilisateurs</a>
+        <a class="btn btn-outline-secondary" href="<?= $base ?>/journal_audit.php">Journal d'audit</a>
+      </div>
+    </div>
+
+    <div class="etu-tuiles" aria-label="Indicateurs clés">
+      <div class="etu-tuiles-grille">
+        <a class="etu-tuile" href="<?= $base ?>/validation_entreprises.php?statut=en_attente">
+          <strong><?= (int)$stats['entreprises_attente'] ?></strong><span>Entreprises en attente</span>
+        </a>
+        <a class="etu-tuile" href="<?= $base ?>/validation_etudiants.php?statut=en_attente">
+          <strong><?= (int)$stats['etudiants_attente'] ?></strong><span>Étudiants en attente</span>
+        </a>
+        <a class="etu-tuile" href="<?= $base ?>/utilisateurs.php">
+          <strong><?= (int)$stats['utilisateurs_total'] ?></strong><span>Utilisateurs inscrits</span>
+        </a>
+        <a class="etu-tuile" href="<?= $base ?>/offres_moderation.php">
+          <strong><?= (int)$stats['offres_publiees'] ?></strong><span>Offres publiées</span>
+        </a>
+      </div>
+      <?php if ($aTraiter > 0): ?>
+        <a class="etu-tuile-alerte" href="<?= $base ?>/validation_entreprises.php?statut=en_attente">
+          <i></i><span><?= (int)$aTraiter ?> demande(s) à traiter</span><b>Ouvrir</b>
+        </a>
+      <?php endif; ?>
+    </div>
+  </section>
+
+  <!-- ===== Rangée du bas : taux de placement + candidatures par mois ===== -->
+  <div class="etu-bas">
+    <section class="etu-panneau etu-mix etu-vient-bas" style="--i:0">
+      <header class="etu-panneau-tete">
+        <div><h2>Taux de placement</h2><p><?= (int)$placement['places'] ?> placé(s) sur <?= (int)$placement['total'] ?></p></div>
+        <a class="etu-rond-mini" href="<?= $base ?>/statistiques.php" title="Statistiques"><?= etuIcone('fleche') ?></a>
+      </header>
+      <div class="etu-mix-corps justify-content-center"><?= etuSvgAnneau((int)$placement['taux']) ?></div>
+    </section>
+
+    <section class="etu-panneau etu-activite etu-vient-bas" style="--i:1">
+      <header class="etu-panneau-tete">
+        <div><h2>Candidatures par mois</h2><p>12 derniers mois</p></div>
+        <a class="etu-rond-mini" href="<?= $base ?>/statistiques.php" title="Statistiques"><?= etuIcone('fleche') ?></a>
+      </header>
+      <div class="etu-glisse"><div class="etu-vue" style="--k:1">
         <?php if (array_sum($parMois['valeurs']) === 0): ?>
-          <p class="text-muted mb-0">Aucune candidature sur les 12 derniers mois.</p>
+          <p class="etu-vide">Aucune candidature sur les 12 derniers mois.</p>
         <?php else: ?>
           <?= etuSvgAires($parMois['etiquettes'], $parMois['valeurs'], 'candidature(s)', 'mois') ?>
         <?php endif; ?>
-      </div>
-    </div>
+      </div></div>
+    </section>
   </div>
-  <div class="col-md-8 col-xl-5">
-    <div class="card h-100">
-      <div class="card-body">
-        <h3 class="h6 card-title">Offres publiées par domaine (top 8)</h3>
-        <?php if (!$topDomaines): ?>
-          <p class="text-muted mb-0">Aucune offre publiée.</p>
-        <?php else: ?>
-          <?= etuHtmlClassement(array_column($topDomaines, 'libelle'), array_column($topDomaines, 'n'), 'offre') ?>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4 col-xl-2">
-    <div class="card h-100">
-      <div class="card-body d-flex flex-column align-items-center text-center">
-        <h3 class="h6 card-title">Taux de placement</h3>
-        <?= etuSvgAnneau($placement['taux']) ?>
-        <div class="small text-muted mt-2"><?= $placement['places'] ?> étudiant<?= $placement['places'] > 1 ? 's' : '' ?> placé<?= $placement['places'] > 1 ? 's' : '' ?> sur <?= $placement['total'] ?></div>
-      </div>
-    </div>
-  </div>
-</div>
 
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <h2 class="h6 card-title">Validation des comptes</h2>
-        <div class="d-grid gap-2 mt-3">
-          <a class="btn btn-outline-primary btn-sm text-start" href="<?= e(BASE_URL) ?>/admin/validation_entreprises.php">
-            Validation des entreprises
-            <?php if ($stats['entreprises_attente'] > 0): ?><span class="badge bg-warning text-dark float-end"><?= $stats['entreprises_attente'] ?></span><?php endif; ?>
-          </a>
-          <a class="btn btn-outline-primary btn-sm text-start" href="<?= e(BASE_URL) ?>/admin/validation_etudiants.php">
-            Validation des étudiants
-            <?php if ($stats['etudiants_attente'] > 0): ?><span class="badge bg-info text-dark float-end"><?= $stats['etudiants_attente'] ?></span><?php endif; ?>
-          </a>
-          <a class="btn btn-outline-secondary btn-sm text-start" href="<?= e(BASE_URL) ?>/admin/utilisateurs.php">Gestion des utilisateurs</a>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <h2 class="h6 card-title">Référentiels &amp; accès</h2>
-        <div class="d-grid gap-2 mt-3">
-          <a class="btn btn-outline-primary btn-sm text-start" href="<?= e(BASE_URL) ?>/admin/pedagos.php">
-            Responsables péda &amp; codes d'invitation
-            <?php if ($stats['pedagos_attente'] > 0): ?><span class="badge bg-warning text-dark float-end"><?= $stats['pedagos_attente'] ?></span><?php endif; ?>
-          </a>
-          <a class="btn btn-outline-secondary btn-sm text-start" href="<?= e(BASE_URL) ?>/admin/domaines.php">Domaines email autorisés / blacklist</a>
-          <a class="btn btn-outline-secondary btn-sm text-start" href="<?= e(BASE_URL) ?>/admin/parametres.php">Paramètres de la plateforme</a>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <h2 class="h6 card-title">Sécurité &amp; suivi</h2>
-        <p class="small text-muted mb-3">Consultez l'historique complet des connexions, inscriptions et validations.</p>
-        <a class="btn btn-outline-dark btn-sm w-100" href="<?= e(BASE_URL) ?>/admin/journal_audit.php">Ouvrir le journal d'audit</a>
-      </div>
-    </div>
-  </div>
-</div>
+  <!-- ===== Colonne de droite ===== -->
+  <aside class="etu-droite" aria-label="Indicateurs">
 
-<div class="card">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span class="fw-semibold">Dernières actions (journal d'audit)</span>
-    <a class="small" href="<?= e(BASE_URL) ?>/admin/journal_audit.php">Tout voir</a>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-sm table-hover mb-0">
-      <thead>
-        <tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détail</th><th>IP</th></tr>
-      </thead>
-      <tbody>
-        <?php if ($logsRecents === []): ?>
-          <tr><td colspan="5" class="text-center text-muted py-3">Aucune entrée pour le moment.</td></tr>
-        <?php else: foreach ($logsRecents as $l): ?>
-          <tr>
-            <td class="text-nowrap small"><?= e($l['created_at']) ?></td>
-            <td class="small"><?= e($l['email'] ?? '—') ?></td>
-            <td><code><?= e($l['action']) ?></code></td>
-            <td class="small text-muted"><?= e($l['detail'] ?? '') ?></td>
-            <td class="small text-muted"><?= e($l['ip'] ?? '') ?></td>
-          </tr>
-        <?php endforeach; endif; ?>
-      </tbody>
-    </table>
-  </div>
+    <?= dashPanneauDroiteDebut("Vue d'ensemble", '', BASE_URL . '/admin/statistiques.php', 0) ?>
+      <div class="etu-kpis">
+        <?= dashKpi('Étudiants actifs', $stats['etudiants_actifs'], $stats['etudiants_attente'] . ' en attente') ?>
+        <?= dashKpi('Entreprises', $stats['entreprises_validees'], $stats['entreprises_attente'] . ' en attente') ?>
+        <?= dashKpi('Offres publiées', $stats['offres_publiees'], 'En ligne') ?>
+        <?= dashKpi('Stages', $stats['stages_total'], 'Conventions') ?>
+      </div>
+    </section>
+
+    <?= dashPanneauDroiteDebut('Accès rapides', '', BASE_URL . '/admin/utilisateurs.php', 1, 'etu-messages') ?>
+      <?= dashLienIcone(BASE_URL . '/admin/validation_entreprises.php', 'valider', 'Validation des entreprises', 'Demandes d\'inscription', (int)$stats['entreprises_attente']) ?>
+      <?= dashLienIcone(BASE_URL . '/admin/pedagos.php', 'utilisateurs', 'Responsables pédagogiques', 'Comptes et codes d\'invitation', (int)$stats['pedagos_attente']) ?>
+      <?= dashLienIcone(BASE_URL . '/admin/parametres.php', 'reglages', 'Paramètres', 'Domaines autorisés, réglages') ?>
+    </section>
+
+    <?= dashPanneauDroiteDebut('Dernières actions', 'Journal d\'audit', BASE_URL . '/admin/journal_audit.php', 2, 'etu-messages') ?>
+      <?php foreach (array_slice($logsRecents, 0, 3) as $l): ?>
+        <?= dashLigne(
+            BASE_URL . '/admin/journal_audit.php',
+            (string)($l['email'] ?? 'système'),
+            etuIlYa((string)$l['created_at']),
+            e((string)$l['action'])
+        ) ?>
+      <?php endforeach; ?>
+    </section>
+  </aside>
 </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

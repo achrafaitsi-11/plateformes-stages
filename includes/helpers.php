@@ -179,6 +179,7 @@ function menuPourRole(string $role): array
         ],
         'entreprise' => [
             ['Tableau de bord', '/entreprise/index.php'],
+            ['Statistiques', '/entreprise/statistiques.php'],
             ['Mes offres', '/entreprise/offres.php'],
             ['Candidatures reçues', '/entreprise/candidatures.php'],
             ['Entretiens', '/entreprise/entretiens.php'],
@@ -187,6 +188,7 @@ function menuPourRole(string $role): array
         ],
         'pedago' => [
             ['Tableau de bord', '/pedago/index.php'],
+            ['Statistiques', '/pedago/statistiques.php'],
             ['Suivi des stages', '/pedago/stages.php'],
             ['Étudiants', '/pedago/etudiants.php'],
             ['Rapports', '/pedago/rapports.php'],
