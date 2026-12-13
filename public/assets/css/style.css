@@ -2739,3 +2739,16 @@ html.etu-glisse-page, html.etu-glisse-page body { overflow-x: hidden; }
 .etu-leg-glacier-deep { --c: var(--glacier-deep); }
 .etu-leg-ambre { --c: #F5B84B; } .etu-leg-violet { --c: #8B80FF; } .etu-leg-vert { --c: #5FD3A0; }
 .theme-etu .etu-avatar-mini .etu-icone { width: 16px; height: 16px; }
+
+
+/* ============================================================================
+ * 36. HOMOGÉNÉITÉ DES TABLEAUX DE BORD (entreprise, pédagogique, admin)
+ *     Ces tableaux de bord réutilisent la grille .etu-dash et les panneaux de l'espace étudiant
+ *     (voir includes/dash_ui.php). Ici : les couleurs d'anneau supplémentaires et les icônes dans les pastilles.
+ * ========================================================================== */
+.theme-etu .etu-c-ambre { color: #F5B84B; }
+.theme-etu .etu-c-violet { color: #8B80FF; }
+.theme-etu .etu-c-vert { color: #5FD3A0; }
+.etu-leg-glacier-deep { --c: var(--glacier-deep); }
+.etu-leg-ambre { --c: #F5B84B; } .etu-leg-violet { --c: #8B80FF; } .etu-leg-vert { --c: #5FD3A0; }
+.theme-etu .etu-avatar-mini .etu-icone { width: 16px; height: 16px; }
