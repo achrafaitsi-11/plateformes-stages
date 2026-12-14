@@ -65,7 +65,12 @@ $stmt->bindValue($pos, $p['offset'], PDO::PARAM_INT);
 $stmt->execute();
 $etudiants = $stmt->fetchAll();
 
-$filieres = $pdo->query('SELECT id, code, nom AS libelle FROM filieres ORDER BY code')->fetchAll();
+$filieres = $pdo->query(
+    'SELECT f.id, f.code, f.nom AS libelle, et.nom AS etab_nom
+     FROM filieres f
+     LEFT JOIN etablissements et ON et.id = f.etablissement_id
+     ORDER BY f.code, et.nom'
+)->fetchAll();
 
 $pageTitle = 'Étudiants & suivi';
 require __DIR__ . '/../../includes/header.php';
@@ -90,7 +95,7 @@ require __DIR__ . '/../../includes/header.php';
       <select id="etu-filiere" class="form-select form-select-sm" name="filiere_id">
         <option value="">Toutes les filières</option>
         <?php foreach ($filieres as $f): ?>
-          <option value="<?= (int)$f['id'] ?>"<?= $filiereFiltre === (int)$f['id'] ? ' selected' : '' ?>><?= e($f['code'] . ' — ' . $f['libelle']) ?></option>
+          <option value="<?= (int)$f['id'] ?>"<?= $filiereFiltre === (int)$f['id'] ? ' selected' : '' ?>><?= e($f['code'] . ' — ' . $f['libelle'] . ($f['etab_nom'] ? ' (' . $f['etab_nom'] . ')' : '')) ?></option>
         <?php endforeach; ?>
       </select>
     </div>

@@ -119,7 +119,12 @@ $stmt->bindValue($pos, $p['offset'], PDO::PARAM_INT);
 $stmt->execute();
 $stages = $stmt->fetchAll();
 
-$filieres = $pdo->query('SELECT id, code, nom AS libelle FROM filieres ORDER BY code')->fetchAll();
+$filieres = $pdo->query(
+    'SELECT f.id, f.code, f.nom AS libelle, et.nom AS etab_nom
+     FROM filieres f
+     LEFT JOIN etablissements et ON et.id = f.etablissement_id
+     ORDER BY f.code, et.nom'
+)->fetchAll();
 $pedagos = $pdo->query('SELECT id, nom, prenom FROM responsables_pedago ORDER BY nom, prenom')->fetchAll();
 
 $pageTitle = 'Suivi des stages';
@@ -158,7 +163,7 @@ require __DIR__ . '/../../includes/header.php';
       <select id="filtre-filiere" class="form-select form-select-sm" name="filiere_id">
         <option value="">Toutes</option>
         <?php foreach ($filieres as $f): ?>
-          <option value="<?= (int)$f['id'] ?>"<?= $filiereFiltre === (int)$f['id'] ? ' selected' : '' ?>><?= e($f['code']) ?></option>
+          <option value="<?= (int)$f['id'] ?>"<?= $filiereFiltre === (int)$f['id'] ? ' selected' : '' ?>><?= e($f['code'] . ($f['etab_nom'] ? ' (' . $f['etab_nom'] . ')' : '')) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
